@@ -1,0 +1,145 @@
+# Kiroku — Frontend
+
+Landing page dan aplikasi to-do list **Kiroku** berbasis Next.js. Terhubung ke REST API Express/MySQL dari repo backend (`todolist-project`, branch `be`).
+
+## Teknologi
+
+- Next.js 16 (App Router)
+- React 19
+- Tailwind CSS 4
+- Fetch API + JWT Bearer token
+
+## Struktur
+
+```text
+src/
+  app/
+    layout.js          # metadata & layout global
+    page.js            # landing page publik
+    globals.css        # tema, tipografi, animasi
+    (auth)/
+      layout.js        # shell halaman auth
+      login/page.js
+      register/page.js
+    dashboard/
+      layout.js        # provider + shell dashboard
+      page.js          # ringkasan: KPI, grafik, jadwal hari ini
+      tugas/page.js    # daftar tugas, pencarian, filter, sortir
+      kalender/page.js # kalender bulanan + panel hari
+      profil/page.js   # nama tampilan lokal & ringkasan akun
+    icon.svg
+  components/
+    brand/Logo.js
+    dashboard/         # provider, shell, view, task item, chart
+    landing/           # navbar, preview produk, panel, reveal
+  lib/
+    api.js             # wrapper fetch + ApiError
+    session.js         # penyimpanan sesi + hook useSession
+    calendar.js        # util tanggal & kalender
+    local-store.js     # jadwal & nama tampilan di localStorage
+```
+
+## Halaman
+
+| Route               | Keterangan                                      |
+| ------------------- | ----------------------------------------------- |
+| `/`                 | Landing page publik                             |
+| `/login`            | Masuk ke akun                                   |
+| `/register`         | Registrasi akun baru                            |
+| `/dashboard`        | Ringkasan: KPI, grafik aktivitas, jadwal hari ini |
+| `/dashboard/tugas`  | Daftar tugas: tambah, cari, filter, edit, hapus |
+| `/dashboard/kalender` | Kalender bulanan dan tugas per tanggal        |
+| `/dashboard/profil` | Nama tampilan lokal, statistik, keluar akun     |
+
+## Prasyarat
+
+- Node.js 20+
+- MySQL 8
+- Backend `todolist-project` sudah berjalan di `http://localhost:3000`
+
+## Setup Backend
+
+Dari folder `todolist-project`:
+
+```bash
+# 1. Buat database lalu import skema
+mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS db_todolist"
+mysql -u root -p db_todolist < db_todolist.sql
+
+# 2. Siapkan environment
+cp .env.example .env
+# Sesuaikan DB_HOST, DB_USER, DB_PASSWORD, DB_NAME, dan JWT_SECRET
+
+# 3. Install dependency dan jalankan
+npm install
+node index.js
+```
+
+Jika `.env.example` tidak tersedia, buat `.env` manual:
+
+```env
+PORT=3000
+DB_HOST=localhost
+DB_USER=root
+DB_PASSWORD=
+DB_NAME=db_todolist
+JWT_SECRET=ganti_dengan_secret_key
+```
+
+Backend berjalan di `http://localhost:3000`, dokumentasi Swagger di `http://localhost:3000/api-docs`.
+
+## Setup Frontend
+
+```bash
+# 1. Install dependency
+npm install
+
+# 2. Siapkan environment
+cp .env.example .env.local
+# Default: NEXT_PUBLIC_API_URL=http://localhost:3000
+
+# 3. Jalankan development server
+npm run dev
+```
+
+Buka `http://localhost:3001`. Landing page ada di `/`, aplikasi to-do di `/dashboard` setelah login.
+
+> Port frontend sudah di-pin ke `3001` karena backend memakai `3000`. Jika `NEXT_PUBLIC_API_URL` diubah, restart dev server.
+
+## Script
+
+| Perintah        | Keterangan                          |
+| --------------- | ----------------------------------- |
+| `npm run dev`   | Development server di port 3001     |
+| `npm run build` | Build production                    |
+| `npm run start` | Jalankan hasil build di port 3001   |
+| `npm run lint`  | Jalankan ESLint                     |
+
+## Endpoint yang Digunakan
+
+| Method | Endpoint             | Keterangan              |
+| ------ | -------------------- | ----------------------- |
+| POST   | `/api/auth/register` | Registrasi akun         |
+| POST   | `/api/auth/login`    | Login dan ambil token   |
+| GET    | `/api/todos`         | Ambil semua todo user   |
+| POST   | `/api/todos`         | Tambah todo             |
+| PUT    | `/api/todos/:id`     | Update todo / status    |
+| DELETE | `/api/todos/:id`     | Hapus todo              |
+
+## Catatan
+
+- Token JWT dan data user disimpan di `localStorage` agar sesuai dengan backend yang memakai Bearer token. Proteksi halaman di frontend hanya untuk UX; otorisasi tetap divalidasi backend.
+- Pengguna yang sudah login diarahkan dari `/login` dan `/register` ke `/dashboard`.
+- Respons `401`/`403` otomatis menghapus sesi dan mengarahkan ke halaman login.
+- **Tanggal jadwal** (`kiroku:schedule:<userId>`) dan **nama tampilan** (`kiroku:profile:<userId>`) disimpan di `localStorage`, per akun dan per perangkat. Keduanya belum tersinkron antar-perangkat karena backend belum menyediakan kolom `due_date` atau endpoint profil.
+- Backend belum menyediakan endpoint ubah profil/hapus akun. Email dan password bersifat read-only di halaman profil; tidak ada tombol hapus akun.
+- Grafik aktivitas memakai `created_at`; status selesai memakai `is_done`. Tidak ada grafik waktu penyelesaian karena `completed_at` belum tersedia di backend.
+- Tema landing, auth, dan dashboard memakai token warna di `globals.css` (cream, lilac, mint) dengan font Fraunces + Geist. Animasi memakai CSS dan menghormati `prefers-reduced-motion`.
+- CORS backend saat ini terbuka untuk development.
+- `.env.local` tidak ikut di-commit.
+
+## Troubleshooting
+
+- **Gagal terhubung ke server**: pastikan backend berjalan di port `3000` dan `NEXT_PUBLIC_API_URL` benar.
+- **Port bentrok**: frontend memakai `3001`, backend `3000`. Hentikan proses yang memakai port tersebut jika perlu.
+- **Terlempar ke login saat membuka dashboard**: token mungkin kedaluwarsa (7 hari) atau backend di-restart dengan `JWT_SECRET` berbeda. Login ulang.
