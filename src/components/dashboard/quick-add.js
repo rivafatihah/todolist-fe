@@ -7,7 +7,7 @@ export default function QuickAdd({ defaultDate = '', onCreated, stacked = false 
   const { createTodo } = useDashboard();
   const [judul, setJudul] = useState('');
   const [deskripsi, setDeskripsi] = useState('');
-  const [date, setDate] = useState(defaultDate);
+  const [tanggal, setTanggal] = useState(defaultDate);
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(event) {
@@ -17,13 +17,13 @@ export default function QuickAdd({ defaultDate = '', onCreated, stacked = false 
     if (!title || submitting) return;
 
     setSubmitting(true);
-    const created = await createTodo({ judul: title, deskripsi, date });
+    const created = await createTodo({ judul: title, deskripsi, tanggal });
     setSubmitting(false);
 
     if (created) {
       setJudul('');
       setDeskripsi('');
-      setDate(defaultDate);
+      setTanggal(defaultDate);
       onCreated?.(created);
     }
   }
@@ -88,8 +88,8 @@ export default function QuickAdd({ defaultDate = '', onCreated, stacked = false 
                 <span className="sr-only">Tanggal tugas</span>
                 <input
                   type="date"
-                  value={date}
-                  onChange={(event) => setDate(event.target.value)}
+                  value={tanggal}
+                  onChange={(event) => setTanggal(event.target.value)}
                   className="w-[7.4rem] border-0 bg-transparent p-0 text-[11px] text-ink-soft focus:outline-none"
                 />
               </label>

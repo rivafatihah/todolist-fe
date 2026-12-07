@@ -14,7 +14,15 @@ export function isAuthError(error) {
   return error instanceof ApiError && (error.status === 401 || error.status === 403);
 }
 
-export async function apiRequest(endpoint, { method = 'GET', body, token, signal, timeout = DEFAULT_TIMEOUT_MS } = {}) {
+function getStoredToken() {
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem('token');
+}
+
+export async function apiRequest(
+  endpoint,
+  { method = 'GET', body, token, signal, timeout = DEFAULT_TIMEOUT_MS } = {}
+) {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeout);
 
@@ -26,14 +34,15 @@ export async function apiRequest(endpoint, { method = 'GET', body, token, signal
     }
   }
 
+  const authToken = token !== undefined ? token : getStoredToken();
   const headers = { Accept: 'application/json' };
 
   if (body !== undefined && body !== null) {
     headers['Content-Type'] = 'application/json';
   }
 
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
+  if (authToken) {
+    headers.Authorization = `Bearer ${authToken}`;
   }
 
   let response;
@@ -54,7 +63,9 @@ export async function apiRequest(endpoint, { method = 'GET', body, token, signal
       throw new ApiError('Server tidak merespons. Silakan coba lagi.');
     }
 
-    throw new ApiError(`Gagal terhubung ke server (${API_URL}). Pastikan backend sedang berjalan.`);
+    throw new ApiError(
+      `Gagal terhubung ke server (${API_URL}). Pastikan backend sedang berjalan.`
+    );
   } finally {
     clearTimeout(timeoutId);
   }
@@ -71,11 +82,48 @@ export async function apiRequest(endpoint, { method = 'GET', body, token, signal
   }
 
   if (!response.ok) {
-    throw new ApiError(data?.message || `Terjadi kesalahan pada server (${response.status}).`, {
-      status: response.status,
-      data,
-    });
+    throw new ApiError(
+      data?.message || `Terjadi kesalahan pada server (${response.status}).`,
+      {
+        status: response.status,
+        data,
+      }
+    );
   }
 
   return data ?? {};
+}
+
+export async function getTodos() {
+  const res = await apiRequest('/api/todos', { method: 'GET' });
+  return Array.isArray(res?.data) ? res.data : [];
+}
+
+export async function createTodo({ judul, deskripsi = null, tanggal = null }) {
+  const res = await apiRequest('/api/todos', {
+    method: 'POST',
+    body: {
+      judul,
+      deskripsi: deskripsi ? String(deskripsi).trim() : null,
+      tanggal: tanggal ? String(tanggal).slice(0, 10) : null,
+    },
+  });
+  return res?.data ?? res;
+}
+
+export async function updateTodo(id, payload) {
+  const body = { ...payload };
+  if (body.tanggal !== undefined) {
+    body.tanggal = body.tanggal ? String(body.tanggal).slice(0, 10) : null;
+  }
+
+  const res = await apiRequest(`/api/todos/${id}`, {
+    method: 'PUT',
+    body,
+  });
+  return res?.data ?? res;
+}
+
+export async function deleteTodo(id) {
+  return apiRequest(`/api/todos/${id}`, { method: 'DELETE' });
 }
