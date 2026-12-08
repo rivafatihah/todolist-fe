@@ -31,7 +31,7 @@ src/
   components/
     brand/Logo.js
     dashboard/         # provider, shell, view, task item, modal, popup overdue, chart
-    landing/           # navbar, preview produk, panel, reveal
+    landing/           # navbar, preview produk, panel, reveal, ilustrasi hero
   lib/
     api.js             # wrapper fetch + ApiError
     session.js         # penyimpanan sesi + hook useSession

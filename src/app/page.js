@@ -3,6 +3,7 @@ import Logo from '@/components/brand/Logo';
 import Navbar from '@/components/landing/Navbar';
 import ProductPreview from '@/components/landing/ProductPreview';
 import CalendarPanel from '@/components/landing/CalendarPanel';
+import HeroIllustration from '@/components/landing/HeroIllustration';
 import InsightsPanel from '@/components/landing/InsightsPanel';
 import Reveal from '@/components/landing/Reveal';
 
@@ -255,34 +256,37 @@ export default function LandingPage() {
 
       <main id="konten">
         <section className="relative overflow-hidden border-b border-line">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[440px] bg-[radial-gradient(70%_65%_at_50%_0%,rgba(225,213,240,0.55),rgba(250,248,243,0)_72%)]"
+          />
+
           <div className="landing-container px-5 sm:px-8">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/80 py-3 text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-faint sm:text-[10px]">
               <span>Kiroku / Catatan harian</span>
               <span className="hidden md:inline">Tulis — atur — centang</span>
               <span>Edisi 01 / 2026</span>
             </div>
+          </div>
 
-            <div className="grid gap-12 py-12 lg:grid-cols-[1.02fr_0.98fr] lg:items-center lg:gap-16 lg:py-20">
-              <div className="relative z-10 max-w-xl">
-                <p className="hero-fade flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-lilac-600">
-                  <span className="h-px w-7 bg-lilac-400" />
-                  Ruang kerja harian
-                </p>
-
-                <div className="mt-6 overflow-hidden pb-2">
-                  <h1 className="hero-mask font-display text-[2.8rem] font-medium leading-[0.98] tracking-[-0.04em] text-ink sm:text-[3.7rem] lg:text-[4rem]">
-                    Beresin
-                    <span className="block italic text-lilac-600">satu-satu.</span>
-                    <span className="mt-1 block">Kepala tetap lega.</span>
+          <div className="relative">
+            <div className="landing-container relative z-10 px-5 sm:px-8">
+              <div className="mx-auto max-w-3xl pt-14 text-center sm:pt-20 lg:pt-24">
+                <div className="overflow-hidden pb-2">
+                  <h1 className="hero-mask font-display text-[2rem] font-medium leading-[1.02] tracking-[-0.04em] text-ink min-[420px]:text-[2.4rem] sm:text-[3.2rem] md:text-[3.6rem] lg:text-[4rem] xl:text-[4.4rem]">
+                    <span className="block whitespace-nowrap">
+                      Beresin <span className="italic text-lilac-600">satu-satu.</span>
+                    </span>
+                    <span className="mt-1 block whitespace-nowrap">Kepala tetap lega.</span>
                   </h1>
                 </div>
 
-                <p className="hero-fade hero-fade-2 mt-6 max-w-lg text-[15px] leading-relaxed text-ink-soft sm:text-base">
+                <p className="hero-fade hero-fade-2 mx-auto mt-6 max-w-xl text-[15px] leading-relaxed text-ink-soft sm:text-base">
                   Tulis yang mengganjal, taruh tanggalnya, lalu centang saat beres. Kiroku
                   menyimpan sisanya supaya kamu bisa fokus ke satu hal dulu.
                 </p>
 
-                <div className="hero-fade hero-fade-3 mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+                <div className="hero-fade hero-fade-3 mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
                   <Link
                     href="/register"
                     className="group inline-flex items-center justify-center gap-2.5 rounded-full bg-mint-700 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-mint-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2 focus-visible:ring-offset-cream"
@@ -303,7 +307,7 @@ export default function LandingPage() {
                   </a>
                 </div>
 
-                <p className="hero-fade hero-fade-4 mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-[10px] font-medium text-ink-faint lg:text-[11px]">
+                <p className="hero-fade hero-fade-4 mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[10px] font-medium text-ink-faint lg:text-[11px]">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-1.5 w-1.5 rounded-full bg-mint-500" />
                     Gratis
@@ -317,29 +321,28 @@ export default function LandingPage() {
                     Cukup daftar
                   </span>
                 </p>
-
-                <p className="hero-fade hero-fade-4 mt-8 max-w-md border-t border-line pt-4 text-[11px] leading-relaxed text-ink-faint">
-                  Tugas tersimpan di akunmu. Tanggal kalender tersimpan di perangkat ini.
-                </p>
               </div>
 
-              <div className="relative z-10 lg:pl-8">
-                <div
-                  aria-hidden="true"
-                  className="absolute left-0 top-2 hidden h-[calc(100%-1rem)] w-px bg-line lg:block"
-                />
-                <div className="mb-3 flex items-center justify-between gap-3 text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-faint">
-                  <span>Pratinjau</span>
-                  <span>Contoh interaktif</span>
-                </div>
-                <div className="animate-rise" style={{ animationDelay: '140ms' }}>
-                  <ProductPreview />
-                </div>
-                <p className="mt-3 text-[10px] leading-relaxed text-ink-faint">
-                  Contoh ruang kerja. Coba ganti tab dan centang contoh tugasnya. Tambah
-                  tugas dilakukan setelah masuk.
-                </p>
+              <div
+                className="animate-rise relative z-10 mx-auto mt-10 max-w-3xl pb-10 sm:mt-12 xl:pb-[19rem]"
+                style={{ animationDelay: '140ms' }}
+              >
+                <ProductPreview />
               </div>
+            </div>
+
+            <div
+              aria-hidden="true"
+              className="relative z-0 -mt-4 h-[clamp(260px,55vw,440px)] overflow-hidden xl:hidden"
+            >
+              <HeroIllustration variant="mobile" className="h-full w-full" />
+            </div>
+
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-0 hidden h-[min(38.75vw,760px)] xl:block"
+            >
+              <HeroIllustration className="h-full w-full" />
             </div>
           </div>
         </section>
