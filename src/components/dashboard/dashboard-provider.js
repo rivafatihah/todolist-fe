@@ -10,9 +10,19 @@ import {
   readProfileName,
   readSchedule,
 } from '@/lib/local-store';
-import { getTodoDateKey, isPastDateKey, todayKey } from '@/lib/calendar';
+import {
+  isTodoOnDate,
+  isTodoOverdue,
+  isTodoSchedulePastEnd,
+  normalizeScheduleEntry,
+  todayKey,
+} from '@/lib/calendar';
 
 const DashboardContext = createContext(null);
+
+const TOAST_DURATION_MS = 3600;
+const UNDO_WINDOW_MS = 6000;
+const DELETE_COMMIT_MS = 6500;
 
 const emptyStats = {
   active: [],
@@ -33,6 +43,7 @@ const loadingActions = {
   saveDisplayName: () => {},
   clearError: () => {},
   notify: () => {},
+  runToastAction: () => {},
   logout: () => {},
 };
 
@@ -92,7 +103,12 @@ function AuthenticatedDashboardProvider({ session, children }) {
   const [error, setError] = useState('');
   const [pendingIds, setPendingIds] = useState([]);
   const [toast, setToast] = useState(null);
+  const [now, setNow] = useState(() => new Date());
   const toastTimer = useRef(null);
+  const toastRef = useRef(null);
+  const pendingToastRef = useRef(null);
+  const pendingDeletesRef = useRef(new Map());
+  const deleteTimerRef = useRef(null);
 
   const handleAuthError = useCallback(
     (err) => {
@@ -146,13 +162,72 @@ function AuthenticatedDashboardProvider({ session, children }) {
     if (!toast) return undefined;
 
     window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 3600);
+    toastTimer.current = window.setTimeout(() => {
+      const next = pendingToastRef.current;
+      pendingToastRef.current = null;
+      toastRef.current = next;
+      setToast(next);
+    }, toast.duration ?? TOAST_DURATION_MS);
 
     return () => window.clearTimeout(toastTimer.current);
   }, [toast]);
 
-  function notify(message, tone = 'success') {
-    setToast({ id: Date.now(), message, tone });
+  useEffect(() => {
+    const tick = () => setNow(new Date());
+    const timer = window.setInterval(tick, 60000);
+
+    window.addEventListener('focus', tick);
+
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', tick);
+    };
+  }, []);
+
+  useEffect(
+    () => () => {
+      window.clearTimeout(deleteTimerRef.current);
+    },
+    []
+  );
+
+  function showNextToast() {
+    const next = pendingToastRef.current;
+    pendingToastRef.current = null;
+    toastRef.current = next;
+    setToast(next);
+  }
+
+  function notify(message, tone = 'success', options = {}) {
+    const next = {
+      id: Date.now(),
+      message,
+      tone,
+      actionLabel: options.actionLabel || '',
+      onAction: options.onAction || null,
+      duration: options.duration ?? TOAST_DURATION_MS,
+    };
+
+    if (!options.force && toastRef.current?.actionLabel) {
+      pendingToastRef.current = next;
+      return;
+    }
+
+    if (options.force) pendingToastRef.current = null;
+
+    toastRef.current = next;
+    setToast(next);
+  }
+
+  function runToastAction() {
+    const action = toastRef.current?.onAction;
+    if (!action) return;
+
+    try {
+      action();
+    } finally {
+      showNextToast();
+    }
   }
 
   function clearError() {
@@ -169,12 +244,13 @@ function AuthenticatedDashboardProvider({ session, children }) {
     });
   }
 
-  function setScheduleEntry(id, key) {
+  function setScheduleEntry(id, entry) {
     setSchedule((prev) => {
       const next = { ...prev };
+      const normalized = normalizeScheduleEntry(entry);
 
-      if (key) {
-        next[id] = key;
+      if (normalized) {
+        next[id] = normalized;
       } else {
         delete next[id];
       }
@@ -184,18 +260,14 @@ function AuthenticatedDashboardProvider({ session, children }) {
     });
   }
 
-  function removeScheduleEntry(id) {
-    setSchedule((prev) => {
-      if (!(id in prev)) return prev;
-
-      const next = { ...prev };
-      delete next[id];
-      persistSchedule(user, next);
-      return next;
-    });
-  }
-
-  async function createTodo({ judul, deskripsi = '', date = '' }) {
+  async function createTodo({
+    judul,
+    deskripsi = '',
+    startDate = '',
+    startTime = '',
+    endDate = '',
+    endTime = '',
+  }) {
     const title = judul.trim();
     if (!title) return null;
 
@@ -221,11 +293,16 @@ function AuthenticatedDashboardProvider({ session, children }) {
         created = data[0] || null;
       }
 
-      if (created?.id && date) {
-        setScheduleEntry(created.id, date);
+      if (created?.id && startDate) {
+        setScheduleEntry(created.id, {
+          startDate,
+          startTime,
+          endDate: endDate || startDate,
+          endTime,
+        });
       }
 
-      notify(date ? 'Tugas ditambahkan ke kalender.' : 'Tugas ditambahkan.');
+      notify(startDate ? 'Tugas dan jadwal ditambahkan.' : 'Tugas ditambahkan.');
       return created;
     } catch (err) {
       if (!handleAuthError(err)) {
@@ -238,7 +315,7 @@ function AuthenticatedDashboardProvider({ session, children }) {
     }
   }
 
-  async function updateTodo(id, { judul, deskripsi, date } = {}) {
+  async function updateTodo(id, { judul, deskripsi, schedule: nextSchedule } = {}) {
     if (pendingIds.includes(id)) return false;
 
     const payload = {};
@@ -273,8 +350,8 @@ function AuthenticatedDashboardProvider({ session, children }) {
         );
       }
 
-      if (date !== undefined) {
-        setScheduleEntry(id, date);
+      if (nextSchedule !== undefined) {
+        setScheduleEntry(id, nextSchedule);
       }
 
       notify('Perubahan disimpan.');
@@ -292,8 +369,19 @@ function AuthenticatedDashboardProvider({ session, children }) {
     }
   }
 
-  async function toggleTodo(todo) {
-    if (pendingIds.includes(todo.id)) return;
+  async function setTodoDone(
+    todo,
+    nextDone,
+    { undoable = true, successMessage = '' } = {}
+  ) {
+    if (pendingIds.includes(todo.id)) return false;
+
+    const wasDone = Boolean(todo.is_done);
+
+    if (wasDone && !nextDone && isTodoSchedulePastEnd(todo, schedule)) {
+      notify('Jadwal sudah lewat; status selesai tidak bisa dibatalkan.', 'error');
+      return false;
+    }
 
     setError('');
     markPending(todo.id, true);
@@ -302,46 +390,35 @@ function AuthenticatedDashboardProvider({ session, children }) {
       const res = await apiRequest(`/api/todos/${todo.id}`, {
         method: 'PUT',
         token,
-        body: { is_done: !Boolean(todo.is_done) },
+        body: { is_done: nextDone },
       });
 
       setTodos((prev) =>
         prev.map((item) =>
           item.id === todo.id
-            ? res?.data || { ...item, is_done: Boolean(item.is_done) ? 0 : 1 }
+            ? res?.data || { ...item, is_done: nextDone ? 1 : 0 }
             : item
         )
       );
-    } catch (err) {
-      if (!handleAuthError(err)) {
-        const message = err.message || 'Gagal memperbarui status tugas.';
-        setError(message);
-        notify(message, 'error');
+
+      if (undoable && wasDone && !nextDone) {
+        notify('Status selesai dibatalkan.', 'success', {
+          actionLabel: 'Urungkan',
+          duration: UNDO_WINDOW_MS,
+          onAction: () =>
+            setTodoDone(todo, true, {
+              undoable: false,
+              successMessage: 'Status selesai dikembalikan.',
+            }),
+        });
+      } else if (successMessage) {
+        notify(successMessage);
       }
-    } finally {
-      markPending(todo.id, false);
-    }
-  }
 
-  async function deleteTodo(todo) {
-    if (pendingIds.includes(todo.id)) return false;
-
-    setError('');
-    markPending(todo.id, true);
-
-    try {
-      await apiRequest(`/api/todos/${todo.id}`, {
-        method: 'DELETE',
-        token,
-      });
-
-      setTodos((prev) => prev.filter((item) => item.id !== todo.id));
-      removeScheduleEntry(todo.id);
-      notify('Tugas dihapus.');
       return true;
     } catch (err) {
       if (!handleAuthError(err)) {
-        const message = err.message || 'Gagal menghapus tugas.';
+        const message = err.message || 'Gagal memperbarui status tugas.';
         setError(message);
         notify(message, 'error');
       }
@@ -350,6 +427,135 @@ function AuthenticatedDashboardProvider({ session, children }) {
     } finally {
       markPending(todo.id, false);
     }
+  }
+
+  function toggleTodo(todo) {
+    return setTodoDone(todo, !Boolean(todo.is_done));
+  }
+
+  function restoreTodos(items) {
+    if (!items.length) return;
+
+    setTodos((prev) => {
+      const existing = new Set(prev.map((item) => item.id));
+      const restored = items
+        .map((item) => item.todo)
+        .filter((todo) => !existing.has(todo.id));
+
+      return restored.length ? [...restored, ...prev] : prev;
+    });
+  }
+
+  function undoPendingDeletes() {
+    window.clearTimeout(deleteTimerRef.current);
+    deleteTimerRef.current = null;
+
+    const items = Array.from(pendingDeletesRef.current.values());
+    pendingDeletesRef.current.clear();
+
+    if (!items.length) {
+      notify('Tugas sudah dihapus.');
+      return;
+    }
+
+    restoreTodos(items);
+    notify(
+      items.length === 1
+        ? 'Tugas dikembalikan.'
+        : `${items.length} tugas dikembalikan.`
+    );
+  }
+
+  async function commitPendingDeletes() {
+    const items = Array.from(pendingDeletesRef.current.values());
+    pendingDeletesRef.current.clear();
+
+    if (!items.length) return;
+
+    const results = await Promise.allSettled(
+      items.map(({ todo }) =>
+        apiRequest(`/api/todos/${todo.id}`, {
+          method: 'DELETE',
+          token,
+        })
+      )
+    );
+
+    const deletedIds = [];
+    const failed = [];
+
+    results.forEach((result, index) => {
+      if (result.status === 'fulfilled') {
+        deletedIds.push(items[index].todo.id);
+      } else {
+        failed.push({ ...items[index], error: result.reason });
+      }
+    });
+
+    if (deletedIds.length) {
+      setSchedule((prev) => {
+        const next = { ...prev };
+        let changed = false;
+
+        for (const id of deletedIds) {
+          if (id in next) {
+            delete next[id];
+            changed = true;
+          }
+        }
+
+        if (!changed) return prev;
+
+        persistSchedule(user, next);
+        return next;
+      });
+    }
+
+    if (!failed.length) return;
+
+    const authFailure = failed.find((item) => isAuthError(item.error));
+    if (authFailure) {
+      handleAuthError(authFailure.error);
+      return;
+    }
+
+    restoreTodos(failed);
+
+    const message =
+      failed.length === 1
+        ? failed[0].error?.message || 'Gagal menghapus tugas.'
+        : `${failed.length} tugas gagal dihapus.`;
+
+    setError(message);
+    notify(message, 'error');
+  }
+
+  function scheduleDeleteCommit() {
+    window.clearTimeout(deleteTimerRef.current);
+    deleteTimerRef.current = window.setTimeout(() => {
+      deleteTimerRef.current = null;
+      commitPendingDeletes();
+    }, DELETE_COMMIT_MS);
+  }
+
+  function deleteTodo(todo) {
+    if (pendingDeletesRef.current.has(todo.id)) return false;
+
+    setError('');
+    pendingDeletesRef.current.set(todo.id, { todo });
+    setTodos((prev) => prev.filter((item) => item.id !== todo.id));
+    scheduleDeleteCommit();
+
+    const count = pendingDeletesRef.current.size;
+
+    notify(count === 1 ? 'Tugas dihapus.' : `${count} tugas dihapus.`, 'success', {
+      actionLabel: 'Urungkan',
+      duration: UNDO_WINDOW_MS,
+      force: true,
+      onAction: undoPendingDeletes,
+    });
+
+    return true;
   }
 
   function saveDisplayName(name) {
@@ -369,10 +575,8 @@ function AuthenticatedDashboardProvider({ session, children }) {
     const done = todos.filter((todo) => Boolean(todo.is_done));
     const total = todos.length;
     const today = todayKey();
-    const scheduledToday = todos.filter((todo) => schedule?.[todo.id] === today);
-    const overdue = active.filter(
-      (todo) => Boolean(schedule?.[todo.id]) && isPastDateKey(schedule[todo.id])
-    );
+    const scheduledToday = todos.filter((todo) => isTodoOnDate(todo, schedule, today));
+    const overdue = todos.filter((todo) => isTodoOverdue(todo, schedule, now));
 
     return {
       active,
@@ -384,7 +588,7 @@ function AuthenticatedDashboardProvider({ session, children }) {
       scheduledToday,
       overdue,
     };
-  }, [todos, schedule]);
+  }, [todos, schedule, now]);
 
   const effectiveName = profileName.trim() || user?.nama?.trim() || 'kamu';
   const firstName = effectiveName.split(/\s+/)[0] || 'kamu';
@@ -412,6 +616,7 @@ function AuthenticatedDashboardProvider({ session, children }) {
     saveDisplayName,
     clearError,
     notify,
+    runToastAction,
     logout,
   };
 

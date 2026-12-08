@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { getTodoDateKey } from '@/lib/calendar';
+import { getTodoSchedule, getTodoStartKey } from '@/lib/calendar';
 import EmptyState from './empty-state';
 import QuickAdd from './quick-add';
 import TaskItem from './task-item';
@@ -14,14 +14,18 @@ const filters = [
   { id: 'done', label: 'Selesai' },
 ];
 
+function sortKey(todo, schedule) {
+  const key = getTodoStartKey(todo, schedule) || '9999-99-99';
+  const time = getTodoSchedule(todo, schedule)?.startTime || '99:99';
+  return `${key}T${time}`;
+}
+
 function sortTodos(list, sort, schedule) {
   return [...list].sort((left, right) => {
     if (sort === 'title') return left.judul.localeCompare(right.judul, 'id');
 
     if (sort === 'due') {
-      const leftKey = getTodoDateKey(left, schedule) || '9999-99-99';
-      const rightKey = getTodoDateKey(right, schedule) || '9999-99-99';
-      return leftKey.localeCompare(rightKey);
+      return sortKey(left, schedule).localeCompare(sortKey(right, schedule));
     }
 
     return String(right.created_at || right.id).localeCompare(String(left.created_at || left.id));
@@ -118,7 +122,7 @@ export default function TasksView() {
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-soft">
             {stats.total === 0
               ? 'Mulai dari satu baris. Kiroku akan menyimpannya sampai kamu siap mencentang.'
-              : `${stats.activeCount} tugas aktif, ${stats.doneCount} sudah selesai. Cari, atur tanggal, lalu kerjakan satu per satu.`}
+              : `${stats.activeCount} tugas aktif, ${stats.doneCount} sudah selesai. Cari, atur tanggal dan jam, lalu kerjakan satu per satu.`}
           </p>
         </div>
 
@@ -227,7 +231,7 @@ export default function TasksView() {
                 ? 'Coba kata kunci lain, atau hapus pencarian untuk melihat semua tugas.'
                 : filter === 'done'
                   ? 'Tandai tugas yang sudah beres, nanti arsipnya terkumpul di sini.'
-                  : 'Tulis satu tugas di atas. Nanti bisa diatur tanggalnya lewat kalender.'
+                  : 'Tulis satu tugas di atas. Nanti bisa diatur tanggal dan jamnya lewat kalender.'
             }
             done={filter === 'done'}
           />

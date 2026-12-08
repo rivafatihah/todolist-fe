@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 const WEEKDAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 const MONTHS = [
@@ -94,10 +94,7 @@ export default function CalendarPanel({ compact = false }) {
   const [cursor, setCursor] = useState(DEMO_MONTH);
   const [selectedKey, setSelectedKey] = useState(DEMO_TODAY_KEY);
   const [tasks, setTasks] = useState(startingTasks);
-  const [draft, setDraft] = useState('');
   const gridRef = useRef(null);
-  const nextId = useRef(0);
-  const inputId = useId();
 
   const matrix = useMemo(() => buildMatrix(cursor), [cursor]);
   const selectedTasks = tasks[selectedKey] || [];
@@ -156,22 +153,6 @@ export default function CalendarPanel({ compact = false }) {
         task.id === id ? { ...task, done: !task.done } : task
       ),
     }));
-  }
-
-  function addTask(event) {
-    event.preventDefault();
-    const title = draft.trim();
-    if (!title) return;
-
-    nextId.current += 1;
-    setTasks((current) => ({
-      ...current,
-      [selectedKey]: [
-        ...(current[selectedKey] || []),
-        { id: `baru-${nextId.current}`, title, done: false },
-      ],
-    }));
-    setDraft('');
   }
 
   return (
@@ -395,32 +376,6 @@ export default function CalendarPanel({ compact = false }) {
                 ))}
               </ul>
             )}
-
-            <form
-              onSubmit={addTask}
-              className="mt-2 flex items-center gap-2 rounded-full border border-line bg-cream/60 py-1 pl-2.5 pr-1"
-            >
-              <svg viewBox="0 0 16 16" className="h-3 w-3 shrink-0 text-lilac-600" fill="none" aria-hidden="true">
-                <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-              </svg>
-              <label htmlFor={inputId} className="sr-only">
-                Tambah tugas pada tanggal terpilih
-              </label>
-              <input
-                id={inputId}
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                placeholder="Tambah tugas di tanggal ini"
-                className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[11px] text-ink placeholder:text-ink-faint/80 focus:outline-none focus:ring-0"
-              />
-              <button
-                type="submit"
-                disabled={!draft.trim()}
-                className="shrink-0 rounded-full bg-ink px-2.5 py-1 text-[9px] font-semibold text-cream transition hover:bg-lilac-600 disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-faint"
-              >
-                Tambah
-              </button>
-            </form>
 
             {doneCount > 0 && (
               <p className="mt-2 text-[9px] text-mint-700">{doneCount} tugas selesai di hari ini.</p>

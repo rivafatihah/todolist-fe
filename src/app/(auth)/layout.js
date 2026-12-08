@@ -20,7 +20,7 @@ export default function AuthLayout({ children }) {
 
         <Logo className="relative z-10 w-fit" />
 
-        <div className="relative z-10 my-auto max-w-md py-8">
+        <div className="auth-copy relative z-10 my-auto py-8">
           <p className="flex items-center gap-2.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-lilac-600">
             <span className="h-px w-6 bg-lilac-400" />
             Tarik napas dulu
@@ -32,12 +32,12 @@ export default function AuthLayout({ children }) {
               <ScribbleUnderline className="absolute -bottom-1.5 left-0 w-32" />
             </span>
           </h2>
-          <p className="mt-5 max-w-sm text-[13px] leading-relaxed text-ink-soft">
+          <p className="mt-5 max-w-sm text-[13px] leading-relaxed text-ink-soft 2xl:max-w-md">
             Nggak semua hal harus selesai hari ini. Catat yang paling dekat, kerjakan
             pelan-pelan, dan biarkan sisanya menunggu.
           </p>
 
-          <div className="mt-7 max-w-sm rotate-[-1deg] rounded-xl border border-line bg-paper/85 p-4">
+          <div className="mt-7 max-w-sm rotate-[-1deg] rounded-xl border border-line bg-paper/85 p-4 2xl:max-w-md">
             <p className="font-display text-base italic leading-snug text-ink">
               “Kepala itu tempat berpikir, bukan tempat menyimpan daftar.”
             </p>

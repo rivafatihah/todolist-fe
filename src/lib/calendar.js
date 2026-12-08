@@ -23,6 +23,9 @@ const longDayFormatter = new Intl.DateTimeFormat('id-ID', {
   month: 'long',
 });
 
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+const MAX_RANGE_DAYS = 366;
+
 export function dateKey(date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -45,6 +48,147 @@ export function parseDateKey(key) {
   }
 
   return date;
+}
+
+export function isValidTime(value) {
+  return typeof value === 'string' && TIME_PATTERN.test(value);
+}
+
+export function normalizeScheduleEntry(value) {
+  if (!value) return null;
+
+  if (typeof value === 'string') {
+    if (!parseDateKey(value)) return null;
+
+    return {
+      startDate: value,
+      startTime: '',
+      endDate: value,
+      endTime: '',
+    };
+  }
+
+  if (typeof value !== 'object' || Array.isArray(value)) return null;
+
+  const startDate = parseDateKey(value.startDate) ? value.startDate : '';
+  if (!startDate) return null;
+
+  let endDate = parseDateKey(value.endDate) ? value.endDate : startDate;
+  if (endDate < startDate) endDate = startDate;
+
+  const startTime = isValidTime(value.startTime) ? value.startTime : '';
+  let endTime = isValidTime(value.endTime) ? value.endTime : '';
+
+  if (endDate === startDate && startTime && endTime && endTime <= startTime) {
+    endTime = '';
+  }
+
+  return { startDate, startTime, endDate, endTime };
+}
+
+export function getTodoSchedule(todo, schedule) {
+  return normalizeScheduleEntry(schedule?.[todo?.id]);
+}
+
+export function getTodoStartKey(todo, schedule) {
+  const entry = getTodoSchedule(todo, schedule);
+  return entry?.startDate || getCreatedDateKey(todo);
+}
+
+export function getTodoEndKey(todo, schedule) {
+  const entry = getTodoSchedule(todo, schedule);
+  return entry?.endDate || getTodoStartKey(todo, schedule);
+}
+
+export function getTodoDateKey(todo, schedule) {
+  return getTodoStartKey(todo, schedule);
+}
+
+export function isTodoOnDate(todo, schedule, key) {
+  if (!key) return false;
+
+  const entry = getTodoSchedule(todo, schedule);
+  if (!entry) return getCreatedDateKey(todo) === key;
+
+  return entry.startDate <= key && key <= entry.endDate;
+}
+
+export function getTodoDateKeys(todo, schedule) {
+  const entry = getTodoSchedule(todo, schedule);
+
+  if (!entry) {
+    const key = getCreatedDateKey(todo);
+    return key ? [key] : [];
+  }
+
+  const start = parseDateKey(entry.startDate);
+  const end = parseDateKey(entry.endDate);
+  if (!start || !end) return [];
+
+  const keys = [];
+  const cursor = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+
+  while (cursor <= end && keys.length < MAX_RANGE_DAYS) {
+    keys.push(dateKey(cursor));
+    cursor.setDate(cursor.getDate() + 1);
+  }
+
+  return keys;
+}
+
+export function getTodoStartAt(todo, schedule) {
+  const entry = getTodoSchedule(todo, schedule);
+  const date = parseDateKey(entry?.startDate || getCreatedDateKey(todo));
+  if (!date) return null;
+
+  if (entry?.startTime) {
+    const [hours, minutes] = entry.startTime.split(':').map(Number);
+    date.setHours(hours, minutes, 0, 0);
+  } else {
+    date.setHours(0, 0, 0, 0);
+  }
+
+  return date;
+}
+
+export function getTodoEndAt(todo, schedule) {
+  const entry = getTodoSchedule(todo, schedule);
+  const date = parseDateKey(entry?.endDate || getCreatedDateKey(todo));
+  if (!date) return null;
+
+  if (entry?.endTime) {
+    const [hours, minutes] = entry.endTime.split(':').map(Number);
+    date.setHours(hours, minutes, 0, 0);
+  } else {
+    date.setHours(23, 59, 59, 999);
+  }
+
+  return date;
+}
+
+export function isTodoOverdue(todo, schedule, now = new Date()) {
+  if (!todo || Boolean(todo.is_done)) return false;
+  if (!getTodoSchedule(todo, schedule)) return false;
+
+  const end = getTodoEndAt(todo, schedule);
+  return Boolean(end) && end.getTime() < now.getTime();
+}
+
+export function isTodoSchedulePastEnd(todo, schedule, now = new Date()) {
+  if (!todo || !getTodoSchedule(todo, schedule)) return false;
+
+  const end = getTodoEndAt(todo, schedule);
+  return Boolean(end) && end.getTime() < now.getTime();
+}
+
+export function getScheduleSignature(todo, schedule) {
+  const entry = getTodoSchedule(todo, schedule);
+  if (!entry) return '';
+  return `${todo.id}:${entry.endDate}:${entry.endTime || 'end'}`;
+}
+
+export function formatTimeLabel(value) {
+  return isValidTime(value) ? value.replace(':', '.') : '';
 }
 
 export function todayKey() {
@@ -108,6 +252,12 @@ export function formatRelativeDate(key) {
   return formatShortDate(key);
 }
 
+export function formatScheduleMoment(key, time) {
+  const label = formatRelativeDate(key);
+  const clock = formatTimeLabel(time);
+  return clock ? `${label} · ${clock}` : label;
+}
+
 export function isPastDateKey(key) {
   return Boolean(key) && key < todayKey();
 }
@@ -126,10 +276,6 @@ export function getCreatedDateKey(todo) {
   return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : null;
 }
 
-export function getTodoDateKey(todo, schedule) {
-  return schedule?.[todo?.id] || getCreatedDateKey(todo);
-}
-
 export function getLastNDays(count) {
   const today = new Date();
 
@@ -146,16 +292,21 @@ export function getLastNDays(count) {
 
 export function countTodosByDate(todos, schedule) {
   return todos.reduce((counts, todo) => {
-    const key = getTodoDateKey(todo, schedule);
-    if (!key) return counts;
-    return { ...counts, [key]: (counts[key] || 0) + 1 };
+    const next = { ...counts };
+
+    for (const key of getTodoDateKeys(todo, schedule)) {
+      next[key] = (next[key] || 0) + 1;
+    }
+
+    return next;
   }, {});
 }
 
+function sortValue(todo, schedule) {
+  const start = getTodoStartAt(todo, schedule);
+  return start ? start.getTime() : Number.POSITIVE_INFINITY;
+}
+
 export function sortTodosByDate(todos, schedule) {
-  return [...todos].sort((left, right) => {
-    const leftKey = getTodoDateKey(left, schedule) || '9999-99-99';
-    const rightKey = getTodoDateKey(right, schedule) || '9999-99-99';
-    return leftKey.localeCompare(rightKey);
-  });
+  return [...todos].sort((left, right) => sortValue(left, schedule) - sortValue(right, schedule));
 }

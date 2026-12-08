@@ -50,7 +50,7 @@ export default function Navbar() {
         scrolled || open ? 'border-line' : 'border-transparent'
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8 lg:h-20">
+      <div className="landing-container flex h-16 items-center justify-between gap-4 px-5 sm:px-8 lg:h-20">
         <Logo markClassName="h-8 w-8 lg:h-9 lg:w-9" textClassName="text-[1.15rem] lg:text-[1.35rem]" />
 
         <nav aria-label="Navigasi utama" className="hidden items-center gap-5 md:flex lg:gap-7">

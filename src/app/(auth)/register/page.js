@@ -17,6 +17,7 @@ export default function RegisterPage() {
   const [nama, setNama] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [loading, setLoading] = useState(false);
@@ -74,7 +75,7 @@ export default function RegisterPage() {
 
   if (session !== null) {
     return (
-      <div className="w-full max-w-[420px] rounded-[26px] border border-line bg-paper p-8 text-center paper-shadow">
+      <div className="auth-card rounded-[26px] border border-line bg-paper p-8 text-center paper-shadow">
         <p className="font-display text-xl italic text-ink">Sebentar...</p>
         <p className="mt-2 text-sm text-ink-soft">
           {session === undefined
@@ -86,7 +87,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="w-full max-w-[420px] animate-rise">
+    <div className="auth-card animate-rise">
       <div className="mb-6">
         <p className="flex items-center gap-2.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-lilac-600">
           <span className="h-px w-6 bg-lilac-400" />
@@ -161,18 +162,38 @@ export default function RegisterPage() {
             <label htmlFor="register-password" className="mb-1.5 block text-sm font-medium text-ink">
               Password
             </label>
-            <input
-              id="register-password"
-              name="password"
-              type="password"
-              required
-              minLength={6}
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Minimal 6 karakter"
-              className={inputClass}
-            />
+            <div className="relative">
+              <input
+                id="register-password"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                required
+                minLength={6}
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Minimal 6 karakter"
+                className={`${inputClass} pr-11`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((value) => !value)}
+                aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                aria-pressed={showPassword}
+                className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-faint transition hover:bg-lilac-50 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400"
+              >
+                {!showPassword ? (
+                  <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" aria-hidden="true">
+                    <path d="m3.5 3.5 13 13M8.4 5.7A8.7 8.7 0 0 1 10 5.5c4.9 0 7.5 4.5 7.5 4.5a12.6 12.6 0 0 1-2.3 2.8M6 7.2A12.6 12.6 0 0 0 2.5 10s2.6 4.5 7.5 4.5c.9 0 1.7-.2 2.4-.4M8.5 8.6a2.2 2.2 0 0 0 3 3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" aria-hidden="true">
+                    <path d="M2.5 10s2.6-4.5 7.5-4.5 7.5 4.5 7.5 4.5-2.6 4.5-7.5 4.5S2.5 10 2.5 10Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+                    <circle cx="10" cy="10" r="2.2" stroke="currentColor" strokeWidth="1.4" />
+                  </svg>
+                )}
+              </button>
+            </div>
           </div>
 
           <button

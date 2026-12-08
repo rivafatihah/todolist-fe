@@ -3,40 +3,79 @@
 import { useState } from 'react';
 import {
   formatRelativeDate,
-  getTodoDateKey,
-  isPastDateKey,
-  isTodayKey,
+  formatScheduleMoment,
+  getCreatedDateKey,
+  getTodoEndKey,
+  getTodoSchedule,
+  getTodoStartKey,
+  isTodoOnDate,
+  isTodoOverdue,
+  isTodoSchedulePastEnd,
+  todayKey,
 } from '@/lib/calendar';
+import ConfirmDialog from './confirm-dialog';
 import { useDashboard } from './dashboard-provider';
 
 const fieldClass =
   'block w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm text-ink placeholder:text-ink-faint/70 transition focus:border-lilac-400 focus:outline-none focus:ring-2 focus:ring-lilac-200';
 
-function DateBadge({ todo, schedule }) {
-  const key = getTodoDateKey(todo, schedule);
-  if (!key) return null;
+function CalendarIcon() {
+  return (
+    <svg viewBox="0 0 16 16" className="h-2.5 w-2.5 shrink-0" fill="none" aria-hidden="true">
+      <rect x="2.5" y="3.5" width="11" height="10" rx="2" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M5 2.5v2M11 2.5v2M2.5 6.5h11" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+    </svg>
+  );
+}
 
-  const local = Boolean(schedule?.[todo.id]);
-  const past = local && !Boolean(todo.is_done) && isPastDateKey(key);
-  const today = local && isTodayKey(key);
+function badgeTone(tone) {
+  if (tone === 'rose') return 'border-rose-200 bg-rose-50 text-rose-600';
+  if (tone === 'mint') return 'border-mint-200 bg-mint-50 text-mint-700';
+  return 'border-line bg-cream/70 text-ink-faint';
+}
+
+function DateBadge({ todo, schedule, done }) {
+  const entry = getTodoSchedule(todo, schedule);
+
+  if (!entry) {
+    const createdKey = getCreatedDateKey(todo);
+    if (!createdKey) return null;
+
+    return (
+      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+        <span
+          title="Mengikuti tanggal tugas dibuat"
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium ${badgeTone('default')}`}
+        >
+          <CalendarIcon />
+          Dibuat {formatRelativeDate(createdKey).toLowerCase()}
+        </span>
+      </div>
+    );
+  }
+
+  const startKey = getTodoStartKey(todo, schedule);
+  const endKey = getTodoEndKey(todo, schedule);
+  const overdue = !done && isTodoOverdue(todo, schedule);
+  const today = isTodoOnDate(todo, schedule, todayKey());
 
   return (
-    <span
-      title={local ? 'Tanggal diatur di perangkat ini' : 'Mengikuti tanggal tugas dibuat'}
-      className={`mt-1.5 inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium ${
-        past
-          ? 'border-rose-200 bg-rose-50 text-rose-600'
-          : today
-            ? 'border-mint-200 bg-mint-50 text-mint-700'
-            : 'border-line bg-cream/70 text-ink-faint'
-      }`}
-    >
-      <svg viewBox="0 0 16 16" className="h-2.5 w-2.5" fill="none" aria-hidden="true">
-        <rect x="2.5" y="3.5" width="11" height="10" rx="2" stroke="currentColor" strokeWidth="1.2" />
-        <path d="M5 2.5v2M11 2.5v2M2.5 6.5h11" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-      </svg>
-      {local ? formatRelativeDate(key) : `Dibuat ${formatRelativeDate(key).toLowerCase()}`}
-    </span>
+    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+      <span
+        title="Tanggal dan jam mulai diatur di perangkat ini"
+        className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium ${badgeTone(today ? 'mint' : 'default')}`}
+      >
+        <CalendarIcon />
+        Mulai {formatScheduleMoment(startKey, entry.startTime)}
+      </span>
+      <span
+        title="Tanggal dan jam selesai diatur di perangkat ini"
+        className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium ${badgeTone(overdue ? 'rose' : 'default')}`}
+      >
+        <CalendarIcon />
+        Selesai {formatScheduleMoment(endKey, entry.endTime)}
+      </span>
+    </div>
   );
 }
 
@@ -51,16 +90,30 @@ export default function TaskItem({
   const [editing, setEditing] = useState(false);
   const [editJudul, setEditJudul] = useState('');
   const [editDeskripsi, setEditDeskripsi] = useState('');
-  const [editDate, setEditDate] = useState('');
+  const [editStartDate, setEditStartDate] = useState('');
+  const [editStartTime, setEditStartTime] = useState('');
+  const [editEndDate, setEditEndDate] = useState('');
+  const [editEndTime, setEditEndTime] = useState('');
+  const [formError, setFormError] = useState('');
+  const [confirm, setConfirm] = useState(null);
 
   const isPending = pendingIds.includes(todo.id);
   const done = Boolean(todo.is_done);
+  const scheduled = Boolean(getTodoSchedule(todo, schedule));
+  const uncheckLocked = done && isTodoSchedulePastEnd(todo, schedule);
 
   function startEditing() {
     if (isPending) return;
+
+    const entry = getTodoSchedule(todo, schedule);
+
     setEditJudul(todo.judul);
     setEditDeskripsi(todo.deskripsi || '');
-    setEditDate(schedule?.[todo.id] || '');
+    setEditStartDate(entry?.startDate || '');
+    setEditStartTime(entry?.startTime || '');
+    setEditEndDate(entry?.endDate || '');
+    setEditEndTime(entry?.endTime || '');
+    setFormError('');
     setEditing(true);
   }
 
@@ -68,30 +121,94 @@ export default function TaskItem({
     setEditing(false);
     setEditJudul('');
     setEditDeskripsi('');
-    setEditDate('');
+    setEditStartDate('');
+    setEditStartTime('');
+    setEditEndDate('');
+    setEditEndTime('');
+    setFormError('');
   }
 
-  async function handleSave(event) {
-    event.preventDefault();
-    const title = editJudul.trim();
-    if (!title || isPending) return;
+  function handleStartDateChange(value) {
+    setEditStartDate(value);
 
+    if (value && (!editEndDate || editEndDate < value)) {
+      setEditEndDate(value);
+    }
+  }
+
+  function buildSchedule() {
+    if (!editStartDate) return null;
+
+    return {
+      startDate: editStartDate,
+      startTime: editStartTime,
+      endDate: editEndDate || editStartDate,
+      endTime: editEndTime,
+    };
+  }
+
+  function validateSchedule() {
+    if (!editStartDate) return '';
+
+    const endDate = editEndDate || editStartDate;
+
+    if (endDate < editStartDate) {
+      return 'Tanggal selesai tidak boleh sebelum tanggal mulai.';
+    }
+
+    if (endDate === editStartDate && editStartTime && editEndTime && editEndTime <= editStartTime) {
+      return 'Jam selesai harus setelah jam mulai.';
+    }
+
+    return '';
+  }
+
+  async function saveEdit(scheduleOverride) {
     const saved = await updateTodo(todo.id, {
-      judul: title,
+      judul: editJudul.trim(),
       deskripsi: editDeskripsi,
-      date: editDate,
+      schedule: scheduleOverride === undefined ? buildSchedule() : scheduleOverride,
     });
 
     if (saved) cancelEditing();
   }
 
-  async function handleDelete() {
-    if (isPending) return;
+  async function handleSave(event) {
+    event.preventDefault();
 
-    const confirmed = window.confirm(`Hapus tugas "${todo.judul}"?`);
-    if (!confirmed) return;
+    const title = editJudul.trim();
+    if (!title || isPending) return;
 
-    await deleteTodo(todo);
+    const validation = validateSchedule();
+
+    if (validation) {
+      setFormError(validation);
+      return;
+    }
+
+    setFormError('');
+
+    if (!editStartDate && scheduled) {
+      setConfirm('removeSchedule');
+      return;
+    }
+
+    await saveEdit();
+  }
+
+  async function confirmAction() {
+    if (!confirm) return;
+
+    if (confirm === 'delete') {
+      setConfirm(null);
+      await deleteTodo(todo);
+      return;
+    }
+
+    if (confirm === 'removeSchedule') {
+      setConfirm(null);
+      await saveEdit(null);
+    }
   }
 
   return (
@@ -145,20 +262,70 @@ export default function TaskItem({
             placeholder="Tambahkan detail singkat"
             className={`${fieldClass} mt-1`}
           />
-          <div className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-            <label className="flex items-center gap-2 rounded-lg border border-line bg-cream/60 px-3 py-2 text-xs text-ink-soft">
-              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 text-lilac-600" fill="none" aria-hidden="true">
-                <rect x="2.5" y="3.5" width="11" height="10" rx="2" stroke="currentColor" strokeWidth="1.2" />
-                <path d="M5 2.5v2M11 2.5v2M2.5 6.5h11" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-              </svg>
-              <span className="sr-only">Tanggal tugas</span>
-              <input
-                type="date"
-                value={editDate}
-                onChange={(event) => setEditDate(event.target.value)}
-                className="min-w-0 flex-1 border-0 bg-transparent p-0 text-xs text-ink-soft focus:outline-none"
-              />
-            </label>
+
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            <div>
+              <p className="text-[10px] font-medium uppercase tracking-[0.1em] text-ink-faint">
+                Mulai
+              </p>
+              <div className="mt-1 flex gap-2">
+                <input
+                  type="date"
+                  aria-label="Tanggal mulai"
+                  value={editStartDate}
+                  onChange={(event) => handleStartDateChange(event.target.value)}
+                  className={`${fieldClass} min-w-0 flex-1`}
+                />
+                <input
+                  type="time"
+                  aria-label="Jam mulai"
+                  value={editStartTime}
+                  onChange={(event) => setEditStartTime(event.target.value)}
+                  className={`${fieldClass} w-[7rem] shrink-0`}
+                />
+              </div>
+            </div>
+            <div>
+              <p className="text-[10px] font-medium uppercase tracking-[0.1em] text-ink-faint">
+                Selesai
+              </p>
+              <div className="mt-1 flex gap-2">
+                <input
+                  type="date"
+                  aria-label="Tanggal selesai"
+                  min={editStartDate || undefined}
+                  disabled={!editStartDate}
+                  value={editEndDate}
+                  onChange={(event) => setEditEndDate(event.target.value)}
+                  className={`${fieldClass} min-w-0 flex-1 disabled:cursor-not-allowed disabled:opacity-60`}
+                />
+                <input
+                  type="time"
+                  aria-label="Jam selesai"
+                  min={
+                    editEndDate === editStartDate && editStartTime
+                      ? editStartTime
+                      : undefined
+                  }
+                  disabled={!editStartDate}
+                  value={editEndTime}
+                  onChange={(event) => setEditEndTime(event.target.value)}
+                  className={`${fieldClass} w-[7rem] shrink-0 disabled:cursor-not-allowed disabled:opacity-60`}
+                />
+              </div>
+            </div>
+          </div>
+
+          {formError && (
+            <p role="alert" className="mt-2 text-[11px] font-medium text-rose-600">
+              {formError}
+            </p>
+          )}
+
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="max-w-xs text-[10px] leading-relaxed text-ink-faint">
+              Kosongkan tanggal mulai untuk menghapus jadwal. Tanggal dan jam disimpan di perangkat ini.
+            </p>
             <div className="flex gap-2">
               <button
                 type="submit"
@@ -177,19 +344,32 @@ export default function TaskItem({
               </button>
             </div>
           </div>
-          <p className="mt-2 text-[10px] leading-relaxed text-ink-faint">
-            Kosongkan tanggal untuk memakai tanggal tugas dibuat. Tanggal disimpan di perangkat ini.
-          </p>
         </form>
       ) : (
         <>
-          <label className="relative mt-0.5 flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center">
+          <label
+            title={
+              uncheckLocked
+                ? 'Jadwal sudah lewat; status selesai tidak bisa dibatalkan.'
+                : undefined
+            }
+            className={`relative mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center ${
+              uncheckLocked ? 'cursor-not-allowed' : 'cursor-pointer'
+            }`}
+          >
             <input
               type="checkbox"
               checked={done}
-              onChange={() => toggleTodo(todo)}
-              disabled={isPending}
-              aria-label={`Tandai "${todo.judul}" sebagai ${done ? 'belum selesai' : 'selesai'}`}
+              onChange={() => {
+                if (isPending || uncheckLocked) return;
+                toggleTodo(todo);
+              }}
+              disabled={isPending || uncheckLocked}
+              aria-label={
+                uncheckLocked
+                  ? `Jadwal "${todo.judul}" sudah lewat; status selesai tidak bisa dibatalkan`
+                  : `Tandai "${todo.judul}" sebagai ${done ? 'belum selesai' : 'selesai'}`
+              }
               className="peer sr-only"
             />
             <span
@@ -198,7 +378,7 @@ export default function TaskItem({
                 done
                   ? 'border-mint-700 bg-mint-700 text-white'
                   : 'border-ink/30 bg-paper group-hover:border-ink/50'
-              }`}
+              } ${uncheckLocked ? 'opacity-60' : ''}`}
             >
               {done && (
                 <svg viewBox="0 0 16 16" className="task-check h-3 w-3" fill="none">
@@ -231,7 +411,7 @@ export default function TaskItem({
                 {todo.deskripsi}
               </p>
             )}
-            <DateBadge todo={todo} schedule={schedule} />
+            <DateBadge todo={todo} schedule={schedule} done={done} />
           </div>
 
           {showActions && (
@@ -253,7 +433,9 @@ export default function TaskItem({
               </button>
               <button
                 type="button"
-                onClick={handleDelete}
+                onClick={() => {
+                  if (!isPending) setConfirm('delete');
+                }}
                 disabled={isPending}
                 title="Hapus"
                 aria-label={`Hapus "${todo.judul}"`}
@@ -268,6 +450,25 @@ export default function TaskItem({
           )}
         </>
       )}
+
+      <ConfirmDialog
+        open={confirm === 'delete'}
+        title="Hapus tugas ini?"
+        description={`"${todo.judul}" akan dihapus beserta jadwalnya. Kamu masih punya beberapa detik untuk mengurungkannya lewat notifikasi.`}
+        confirmLabel="Hapus tugas"
+        tone="danger"
+        onConfirm={confirmAction}
+        onCancel={() => setConfirm(null)}
+      />
+      <ConfirmDialog
+        open={confirm === 'removeSchedule'}
+        title="Hapus jadwal tugas?"
+        description={`Jadwal "${todo.judul}" akan dihapus, tetapi tugasnya tetap tersimpan.`}
+        confirmLabel="Hapus jadwal"
+        tone="danger"
+        onConfirm={confirmAction}
+        onCancel={() => setConfirm(null)}
+      />
     </li>
   );
 }

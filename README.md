@@ -30,13 +30,13 @@ src/
     icon.svg
   components/
     brand/Logo.js
-    dashboard/         # provider, shell, view, task item, chart
+    dashboard/         # provider, shell, view, task item, modal, popup overdue, chart
     landing/           # navbar, preview produk, panel, reveal
   lib/
     api.js             # wrapper fetch + ApiError
     session.js         # penyimpanan sesi + hook useSession
     calendar.js        # util tanggal & kalender
-    local-store.js     # jadwal & nama tampilan di localStorage
+    local-store.js     # jadwal, nama tampilan, dan status popup overdue di localStorage
 ```
 
 ## Halaman
@@ -47,9 +47,9 @@ src/
 | `/login`            | Masuk ke akun                                   |
 | `/register`         | Registrasi akun baru                            |
 | `/dashboard`        | Ringkasan: KPI, grafik aktivitas, jadwal hari ini |
-| `/dashboard/tugas`  | Daftar tugas: tambah, cari, filter, edit, hapus |
-| `/dashboard/kalender` | Kalender bulanan dan tugas per tanggal        |
-| `/dashboard/profil` | Nama tampilan lokal, statistik, keluar akun     |
+| `/dashboard/tugas`  | Daftar tugas: tambah, cari, filter, edit tanggal/jam, hapus |
+| `/dashboard/kalender` | Kalender bulanan dan tugas per tanggal/jam   |
+| `/dashboard/profil` | Nama tampilan lokal, statistik, ikon hapus demo, keluar akun |
 
 ## Prasyarat
 
@@ -129,10 +129,14 @@ Buka `http://localhost:3001`. Landing page ada di `/`, aplikasi to-do di `/dashb
 ## Catatan
 
 - Token JWT dan data user disimpan di `localStorage` agar sesuai dengan backend yang memakai Bearer token. Proteksi halaman di frontend hanya untuk UX; otorisasi tetap divalidasi backend.
+- Landing page hanya menampilkan pratinjau interaktif; penambahan tugas dilakukan setelah login di dashboard.
 - Pengguna yang sudah login diarahkan dari `/login` dan `/register` ke `/dashboard`.
+- Login dan register punya tombol mata untuk menampilkan/menyembunyikan password.
 - Respons `401`/`403` otomatis menghapus sesi dan mengarahkan ke halaman login.
-- **Tanggal jadwal** (`kiroku:schedule:<userId>`) dan **nama tampilan** (`kiroku:profile:<userId>`) disimpan di `localStorage`, per akun dan per perangkat. Keduanya belum tersinkron antar-perangkat karena backend belum menyediakan kolom `due_date` atau endpoint profil.
-- Backend belum menyediakan endpoint ubah profil/hapus akun. Email dan password bersifat read-only di halaman profil; tidak ada tombol hapus akun.
+- **Jadwal** (`kiroku:schedule:<userId>`) berisi tanggal mulai, jam mulai, tanggal selesai, dan jam selesai; disimpan di `localStorage`, per akun dan per perangkat. Data lama berbentuk satu tanggal otomatis dimigrasikan saat dibaca. **Nama tampilan** (`kiroku:profile:<userId>`) juga disimpan lokal. Keduanya belum tersinkron antar-perangkat karena backend belum menyediakan kolom jadwal atau endpoint profil.
+- Tugas dengan rentang tanggal tampil di setiap tanggal dalam rentang pada Kalender dan Ringkasan. Tugas yang melewati waktu selesai dan belum dicentang memunculkan popup + toast sekali per hari per tugas; status “sudah dilihat” disimpan di `kiroku:overdue:<userId>`.
+- Uncheck tugas selesai langsung dikembalikan ke daftar aktif dan memunculkan toast **Urungkan** selama ±6 detik. Jika jadwal tugas sudah lewat, checkbox dibekukan dan status selesai tidak bisa dibatalkan. Hapus tugas tetap memakai modal konfirmasi, lalu penghapusan ditunda ±6,5 detik agar bisa diurungkan; reload/logout sebelum batas waktu membatalkan penghapusan dan tugas beserta jadwalnya tetap utuh. Jadwal lokal baru dihapus setelah DELETE berhasil. Hapus jadwal masih memakai modal konfirmasi.
+- Backend belum menyediakan endpoint ubah profil/hapus akun. Email dan password bersifat read-only di halaman profil; ikon hapus akun masih demo dan belum aktif.
 - Grafik aktivitas memakai `created_at`; status selesai memakai `is_done`. Tidak ada grafik waktu penyelesaian karena `completed_at` belum tersedia di backend.
 - Tema landing, auth, dan dashboard memakai token warna di `globals.css` (cream, lilac, mint) dengan font Fraunces + Geist. Animasi memakai CSS dan menghormati `prefers-reduced-motion`.
 - CORS backend saat ini terbuka untuk development.

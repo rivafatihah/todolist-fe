@@ -9,7 +9,7 @@ import {
   formatFullDate,
   formatMonthYear,
   getMonthMatrix,
-  getTodoDateKey,
+  getTodoDateKeys,
   isTodayKey,
   parseDateKey,
   sortTodosByDate,
@@ -50,10 +50,10 @@ export default function CalendarView() {
     const grouped = {};
 
     for (const todo of todos) {
-      const key = getTodoDateKey(todo, schedule);
-      if (!key) continue;
-      if (!grouped[key]) grouped[key] = [];
-      grouped[key].push(todo);
+      for (const key of getTodoDateKeys(todo, schedule)) {
+        if (!grouped[key]) grouped[key] = [];
+        grouped[key].push(todo);
+      }
     }
 
     for (const key of Object.keys(grouped)) {
@@ -65,7 +65,7 @@ export default function CalendarView() {
 
   const selectedTodos = tasksByDate[selectedKey] || [];
   const selectedDone = selectedTodos.filter((todo) => Boolean(todo.is_done)).length;
-  const localScheduleCount = Object.keys(schedule).length;
+  const localScheduleCount = todos.filter((todo) => Boolean(schedule?.[todo.id])).length;
 
   function jumpToToday() {
     const now = new Date();
@@ -101,14 +101,14 @@ export default function CalendarView() {
             Beri tugas <span className="italic text-lilac-600">tanggalnya.</span>
           </h1>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-soft">
-            Lihat beban hari-harimu, taruh tugas baru langsung di tanggal yang tepat, lalu
-            ubah atau hapus tanpa pindah halaman.
+            Lihat beban hari-harimu, atur tanggal dan jam mulai/selesai, lalu ubah atau
+            hapus tanpa pindah halaman.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-full border border-line bg-paper px-3 py-2 text-[11px] font-medium text-ink-faint">
-            {localScheduleCount} tanggal lokal
+            {localScheduleCount} jadwal lokal
           </span>
           <Link
             href="/dashboard/tugas"
@@ -255,7 +255,7 @@ export default function CalendarView() {
 
           <div className="mt-4 flex flex-col gap-2 border-t border-line pt-3 text-[10px] text-ink-faint sm:flex-row sm:items-center sm:justify-between">
             <p>Klik tanggal untuk melihat dan menambah tugas.</p>
-            <p>{loading ? 'Memuat tugas...' : 'Tanggal disimpan di perangkat ini.'}</p>
+            <p>{loading ? 'Memuat tugas...' : 'Tanggal dan jam disimpan di perangkat ini.'}</p>
           </div>
         </section>
 

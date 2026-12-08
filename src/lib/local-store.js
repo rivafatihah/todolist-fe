@@ -1,8 +1,24 @@
+import { dateKey, normalizeScheduleEntry } from './calendar';
+
 const SCHEDULE_PREFIX = 'kiroku:schedule:';
 const PROFILE_PREFIX = 'kiroku:profile:';
+const OVERDUE_PREFIX = 'kiroku:overdue:';
 
 export function getUserStoreKey(user) {
   return String(user?.id ?? user?.email ?? 'guest');
+}
+
+function normalizeScheduleMap(schedule) {
+  if (!schedule || typeof schedule !== 'object' || Array.isArray(schedule)) return {};
+
+  const next = {};
+
+  for (const [todoId, value] of Object.entries(schedule)) {
+    const entry = normalizeScheduleEntry(value);
+    if (entry) next[todoId] = entry;
+  }
+
+  return next;
 }
 
 export function readSchedule(user) {
@@ -11,7 +27,7 @@ export function readSchedule(user) {
   try {
     const raw = window.localStorage.getItem(`${SCHEDULE_PREFIX}${getUserStoreKey(user)}`);
     const parsed = raw ? JSON.parse(raw) : {};
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    return normalizeScheduleMap(parsed);
   } catch {
     return {};
   }
@@ -51,6 +67,50 @@ export function persistProfileName(user, name) {
     } else {
       window.localStorage.removeItem(key);
     }
+  } catch {
+    return;
+  }
+}
+
+export function readOverdueAcks(user) {
+  if (typeof window === 'undefined' || !user) return {};
+
+  try {
+    const raw = window.localStorage.getItem(`${OVERDUE_PREFIX}${getUserStoreKey(user)}`);
+    const parsed = raw ? JSON.parse(raw) : {};
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+
+    const acks = {};
+
+    for (const [signature, day] of Object.entries(parsed)) {
+      if (typeof signature === 'string' && typeof day === 'string') {
+        acks[signature] = day;
+      }
+    }
+
+    return acks;
+  } catch {
+    return {};
+  }
+}
+
+export function persistOverdueAcks(user, acks) {
+  if (typeof window === 'undefined' || !user) return;
+
+  try {
+    const cutoff = dateKey(new Date(Date.now() - 30 * 86400000));
+    const cleaned = {};
+
+    for (const [signature, day] of Object.entries(acks || {})) {
+      if (typeof signature === 'string' && typeof day === 'string' && day >= cutoff) {
+        cleaned[signature] = day;
+      }
+    }
+
+    window.localStorage.setItem(
+      `${OVERDUE_PREFIX}${getUserStoreKey(user)}`,
+      JSON.stringify(cleaned)
+    );
   } catch {
     return;
   }

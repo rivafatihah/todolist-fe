@@ -65,6 +65,27 @@ body::after {
   background-size: 18px 18px;
 }
 
+.landing-container {
+  width: 100%;
+  max-width: clamp(1152px, 82vw, 1600px);
+  margin-inline: auto;
+}
+
+.dashboard-container {
+  width: 100%;
+  max-width: clamp(1180px, 85vw, 1720px);
+  margin-inline: auto;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: clamp(420px, 30vw, 560px);
+}
+
+.auth-copy {
+  max-width: clamp(28rem, 32vw, 36rem);
+}
+
 .paper-shadow {
   box-shadow:
     0 24px 60px -32px rgb(43 36 51 / 35%),

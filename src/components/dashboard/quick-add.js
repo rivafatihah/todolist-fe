@@ -3,12 +3,27 @@
 import { useState } from 'react';
 import { useDashboard } from './dashboard-provider';
 
+const scheduleFieldClass =
+  'border-0 bg-transparent p-0 text-[11px] text-ink-soft focus:outline-none focus:ring-0';
+
 export default function QuickAdd({ defaultDate = '', onCreated, stacked = false }) {
   const { createTodo } = useDashboard();
   const [judul, setJudul] = useState('');
   const [deskripsi, setDeskripsi] = useState('');
-  const [tanggal, setTanggal] = useState(defaultDate);
+  const [startDate, setStartDate] = useState(defaultDate);
+  const [startTime, setStartTime] = useState('');
+  const [endDate, setEndDate] = useState(defaultDate);
+  const [endTime, setEndTime] = useState('');
+  const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  function handleStartDateChange(value) {
+    setStartDate(value);
+
+    if (value && (!endDate || endDate < value)) {
+      setEndDate(value);
+    }
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -16,14 +31,44 @@ export default function QuickAdd({ defaultDate = '', onCreated, stacked = false 
     const title = judul.trim();
     if (!title || submitting) return;
 
+    const resolvedEndDate = endDate || startDate;
+
+    if (startDate && resolvedEndDate < startDate) {
+      setFormError('Tanggal selesai tidak boleh sebelum tanggal mulai.');
+      return;
+    }
+
+    if (
+      startDate &&
+      resolvedEndDate === startDate &&
+      startTime &&
+      endTime &&
+      endTime <= startTime
+    ) {
+      setFormError('Jam selesai harus setelah jam mulai.');
+      return;
+    }
+
+    setFormError('');
     setSubmitting(true);
-    const created = await createTodo({ judul: title, deskripsi, tanggal });
+    const created = await createTodo({
+      judul: title,
+      deskripsi,
+      startDate,
+      startTime: startDate ? startTime : '',
+      endDate: startDate ? resolvedEndDate : '',
+      endTime: startDate ? endTime : '',
+    });
     setSubmitting(false);
 
     if (created) {
       setJudul('');
       setDeskripsi('');
-      setTanggal(defaultDate);
+      setStartDate(defaultDate);
+      setStartTime('');
+      setEndDate(defaultDate);
+      setEndTime('');
+      setFormError('');
       onCreated?.(created);
     }
   }
@@ -63,11 +108,7 @@ export default function QuickAdd({ defaultDate = '', onCreated, stacked = false 
               stacked ? '' : 'lg:flex-row lg:items-end lg:justify-between'
             }`}
           >
-            <div
-              className={`flex min-w-0 flex-1 flex-col gap-2 ${
-                stacked ? '' : 'sm:flex-row sm:items-center'
-              }`}
-            >
+            <div className="min-w-0 flex-1">
               <label htmlFor="quick-add-description" className="sr-only">
                 Deskripsi tugas
               </label>
@@ -77,22 +118,95 @@ export default function QuickAdd({ defaultDate = '', onCreated, stacked = false 
                 value={deskripsi}
                 onChange={(event) => setDeskripsi(event.target.value)}
                 placeholder="Catatan tambahan (opsional)"
-                className="w-full min-w-0 border-0 bg-transparent p-0 text-xs text-ink-soft placeholder:text-ink-faint/80 focus:outline-none focus:ring-0 sm:max-w-[300px]"
+                className="w-full min-w-0 border-0 bg-transparent p-0 text-xs text-ink-soft placeholder:text-ink-faint/80 focus:outline-none focus:ring-0"
               />
 
-              <label className="inline-flex w-fit items-center gap-1.5 rounded-full border border-line bg-cream/60 px-2.5 py-1 text-[11px] font-medium text-ink-soft focus-within:ring-2 focus-within:ring-lilac-300">
-                <svg viewBox="0 0 16 16" className="h-3 w-3 text-lilac-600" fill="none" aria-hidden="true">
-                  <rect x="2.5" y="3.5" width="11" height="10" rx="2" stroke="currentColor" strokeWidth="1.2" />
-                  <path d="M5 2.5v2M11 2.5v2M2.5 6.5h11" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-                </svg>
-                <span className="sr-only">Tanggal tugas</span>
-                <input
-                  type="date"
-                  value={tanggal}
-                  onChange={(event) => setTanggal(event.target.value)}
-                  className="w-[7.4rem] border-0 bg-transparent p-0 text-[11px] text-ink-soft focus:outline-none"
-                />
-              </label>
+              <p className="mt-2 text-[9px] font-semibold uppercase tracking-[0.14em] text-ink-faint">
+                Jadwal (opsional)
+              </p>
+
+              <div className={`mt-1 grid gap-2 ${stacked ? 'grid-cols-1' : 'sm:grid-cols-2'}`}>
+                <div className="rounded-xl border border-line bg-cream/60 px-2.5 py-2">
+                  <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-lilac-600">
+                    Mulai
+                  </p>
+                  <div className="mt-1 flex items-center gap-1.5">
+                    <svg viewBox="0 0 16 16" className="h-3 w-3 shrink-0 text-lilac-600" fill="none" aria-hidden="true">
+                      <rect x="2.5" y="3.5" width="11" height="10" rx="2" stroke="currentColor" strokeWidth="1.2" />
+                      <path d="M5 2.5v2M11 2.5v2M2.5 6.5h11" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+                    </svg>
+                    <label htmlFor="quick-add-start-date" className="sr-only">
+                      Tanggal mulai
+                    </label>
+                    <input
+                      id="quick-add-start-date"
+                      type="date"
+                      value={startDate}
+                      onChange={(event) => handleStartDateChange(event.target.value)}
+                      className={`${scheduleFieldClass} min-w-0 flex-1`}
+                    />
+                    <label htmlFor="quick-add-start-time" className="sr-only">
+                      Jam mulai
+                    </label>
+                    <input
+                      id="quick-add-start-time"
+                      type="time"
+                      value={startTime}
+                      onChange={(event) => setStartTime(event.target.value)}
+                      disabled={!startDate}
+                      className={`${scheduleFieldClass} w-[6.4rem] shrink-0 disabled:cursor-not-allowed disabled:opacity-50`}
+                    />
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-line bg-cream/60 px-2.5 py-2">
+                  <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-lilac-600">
+                    Selesai
+                  </p>
+                  <div className="mt-1 flex items-center gap-1.5">
+                    <svg viewBox="0 0 16 16" className="h-3 w-3 shrink-0 text-lilac-600" fill="none" aria-hidden="true">
+                      <rect x="2.5" y="3.5" width="11" height="10" rx="2" stroke="currentColor" strokeWidth="1.2" />
+                      <path d="M5 2.5v2M11 2.5v2M2.5 6.5h11" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+                    </svg>
+                    <label htmlFor="quick-add-end-date" className="sr-only">
+                      Tanggal selesai
+                    </label>
+                    <input
+                      id="quick-add-end-date"
+                      type="date"
+                      min={startDate || undefined}
+                      value={endDate}
+                      onChange={(event) => setEndDate(event.target.value)}
+                      disabled={!startDate}
+                      className={`${scheduleFieldClass} min-w-0 flex-1 disabled:cursor-not-allowed disabled:opacity-50`}
+                    />
+                    <label htmlFor="quick-add-end-time" className="sr-only">
+                      Jam selesai
+                    </label>
+                    <input
+                      id="quick-add-end-time"
+                      type="time"
+                      min={endDate === startDate && startTime ? startTime : undefined}
+                      value={endTime}
+                      onChange={(event) => setEndTime(event.target.value)}
+                      disabled={!startDate}
+                      className={`${scheduleFieldClass} w-[6.4rem] shrink-0 disabled:cursor-not-allowed disabled:opacity-50`}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {formError ? (
+                <p role="alert" className="mt-1.5 text-[10px] font-medium text-rose-600">
+                  {formError}
+                </p>
+              ) : (
+                <p className="mt-1.5 text-[10px] leading-relaxed text-ink-faint">
+                  {startDate
+                    ? 'Jam boleh dikosongkan. Tanggal selesai mengikuti tanggal mulai bila tidak diubah.'
+                    : 'Tanpa tanggal, tugas memakai tanggal dibuat.'}
+                </p>
+              )}
             </div>
 
             <button

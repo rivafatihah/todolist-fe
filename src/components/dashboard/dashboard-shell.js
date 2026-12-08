@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import Logo from '@/components/brand/Logo';
+import OverdueAlert from './overdue-alert';
 import { useDashboard } from './dashboard-provider';
 
 const navigation = [
@@ -33,7 +34,7 @@ function LoadingScreen({ redirecting = false }) {
   );
 }
 
-function Toast({ toast }) {
+function Toast({ toast, onAction }) {
   if (!toast) return null;
 
   const error = toast.tone === 'error';
@@ -42,7 +43,7 @@ function Toast({ toast }) {
     <div className="pointer-events-none fixed inset-x-0 bottom-6 z-[70] flex justify-center px-4">
       <div
         role="status"
-        className={`animate-toast flex max-w-sm items-center gap-3 rounded-full border px-4 py-2.5 text-sm shadow-[0_24px_60px_-32px_rgba(43,36,51,0.6)] ${
+        className={`animate-toast flex max-w-md items-center gap-3 rounded-full border py-2.5 pl-4 pr-3 text-sm shadow-[0_24px_60px_-32px_rgba(43,36,51,0.6)] ${
           error
             ? 'border-rose-200 bg-rose-50 text-rose-700'
             : 'border-mint-200 bg-paper text-ink'
@@ -63,7 +64,20 @@ function Toast({ toast }) {
             </svg>
           )}
         </span>
-        <p className="leading-snug">{toast.message}</p>
+        <p className="min-w-0 flex-1 leading-snug">{toast.message}</p>
+        {toast.actionLabel && (
+          <button
+            type="button"
+            onClick={onAction}
+            className={`pointer-events-auto shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold underline-offset-4 transition hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+              error
+                ? 'text-rose-700 hover:text-rose-800 focus-visible:ring-rose-300 focus-visible:ring-offset-rose-50'
+                : 'text-mint-700 hover:text-mint-500 focus-visible:ring-mint-500 focus-visible:ring-offset-paper'
+            }`}
+          >
+            {toast.actionLabel}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -71,8 +85,16 @@ function Toast({ toast }) {
 
 export default function DashboardShell({ children }) {
   const pathname = usePathname();
-  const { session, displayName, initial, error, clearError, logout, toast } =
-    useDashboard();
+  const {
+    session,
+    displayName,
+    initial,
+    error,
+    clearError,
+    logout,
+    toast,
+    runToastAction,
+  } = useDashboard();
 
   if (session === undefined) return <LoadingScreen />;
   if (!session) return <LoadingScreen redirecting />;
@@ -80,7 +102,7 @@ export default function DashboardShell({ children }) {
   return (
     <div className="min-h-screen bg-cream text-ink">
       <header className="sticky top-0 z-40 border-b border-line/90 bg-cream/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 w-full max-w-[1180px] items-center justify-between gap-4 px-5 sm:px-8 lg:h-[72px] lg:px-10">
+        <div className="dashboard-container flex h-16 items-center justify-between gap-4 px-5 sm:px-8 lg:h-[72px] lg:px-10">
           <div className="flex min-w-0 items-center gap-3">
             <Logo
               href="/dashboard"
@@ -147,7 +169,7 @@ export default function DashboardShell({ children }) {
 
         <nav
           aria-label="Navigasi dashboard mobile"
-          className="mx-auto flex max-w-[1180px] gap-1.5 overflow-x-auto px-5 pb-3 [-ms-overflow-style:none] [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden"
+          className="dashboard-container flex gap-1.5 overflow-x-auto px-5 pb-3 [-ms-overflow-style:none] [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden"
         >
           {navigation.map((item) => {
             const active = isCurrent(pathname, item.href);
@@ -171,7 +193,7 @@ export default function DashboardShell({ children }) {
       </header>
 
       {error && (
-        <div className="mx-auto mt-4 w-full max-w-[1180px] px-5 sm:px-8 lg:px-10">
+        <div className="dashboard-container mt-4 px-5 sm:px-8 lg:px-10">
           <div
             role="alert"
             className="flex items-start justify-between gap-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-relaxed text-rose-700"
@@ -191,16 +213,17 @@ export default function DashboardShell({ children }) {
         </div>
       )}
 
-      <main className="mx-auto w-full max-w-[1180px] flex-1 px-5 pb-16 sm:px-8 lg:px-10">
+      <main className="dashboard-container flex-1 px-5 pb-16 sm:px-8 lg:px-10">
         {children}
       </main>
 
-      <footer className="mx-auto flex w-full max-w-[1180px] items-center justify-between border-t border-line px-5 py-5 text-[11px] text-ink-faint sm:px-8 lg:px-10">
+      <footer className="dashboard-container flex items-center justify-between border-t border-line px-5 py-5 text-[11px] text-ink-faint sm:px-8 lg:px-10">
         <p>Catat, kerjakan, centang.</p>
         <p>Kiroku</p>
       </footer>
 
-      <Toast toast={toast} />
+      <Toast toast={toast} onAction={runToastAction} />
+      <OverdueAlert />
     </div>
   );
 }

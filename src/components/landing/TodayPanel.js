@@ -1,11 +1,11 @@
 'use client';
 
-import { useId, useRef, useState } from 'react';
+import { useState } from 'react';
 
 const startingTasks = [
-  { id: 'draft', title: 'Rapikan draf laporan', meta: 'Pekerjaan · 10.00', done: true },
-  { id: 'kos', title: 'Beli kebutuhan kos', meta: 'Rumah · sore', done: true },
-  { id: 'baca', title: 'Baca 10 halaman', meta: 'Pribadi · malam', done: false },
+  { id: 'draft', title: 'Rapikan draf laporan', meta: 'Pekerjaan · 09.00–10.30', done: true },
+  { id: 'kos', title: 'Beli kebutuhan kos', meta: 'Rumah · 16.00–17.00', done: true },
+  { id: 'baca', title: 'Baca 10 halaman', meta: 'Pribadi · 19.30–20.00', done: false },
   { id: 'balas', title: 'Balas pesan Bu Rina', meta: 'Kampus · besok', done: false },
 ];
 
@@ -25,10 +25,6 @@ function CheckIcon() {
 
 export default function TodayPanel() {
   const [tasks, setTasks] = useState(startingTasks);
-  const [draft, setDraft] = useState('');
-  const [adding, setAdding] = useState(false);
-  const inputId = useId();
-  const nextId = useRef(0);
 
   const done = tasks.filter((task) => task.done).length;
   const progress = tasks.length > 0 ? Math.round((done / tasks.length) * 100) : 0;
@@ -37,20 +33,6 @@ export default function TodayPanel() {
     setTasks((current) =>
       current.map((task) => (task.id === id ? { ...task, done: !task.done } : task))
     );
-  }
-
-  function addTask(event) {
-    event.preventDefault();
-    const title = draft.trim();
-    if (!title) return;
-
-    nextId.current += 1;
-    setTasks((current) => [
-      ...current,
-      { id: `baru-${nextId.current}`, title, meta: 'Baru · belum dijadwalkan', done: false },
-    ]);
-    setDraft('');
-    setAdding(false);
   }
 
   return (
@@ -117,51 +99,9 @@ export default function TodayPanel() {
         ))}
       </ul>
 
-      <div className="mt-3 border-t border-dashed border-line pt-3">
-        {adding ? (
-          <form onSubmit={addTask} className="flex items-center gap-2">
-            <label htmlFor={inputId} className="sr-only">
-              Judul tugas baru
-            </label>
-            <input
-              id={inputId}
-              autoFocus
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              placeholder="Tulis tugas baru..."
-              className="min-w-0 flex-1 rounded-full border border-line bg-cream/70 px-3 py-1.5 text-xs text-ink placeholder:text-ink-faint/80 focus:border-lilac-400 focus:outline-none focus:ring-2 focus:ring-lilac-200"
-            />
-            <button
-              type="submit"
-              disabled={!draft.trim()}
-              className="rounded-full bg-ink px-3 py-1.5 text-[10px] font-semibold text-cream transition hover:bg-lilac-600 disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-faint"
-            >
-              Tambah
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setAdding(false);
-                setDraft('');
-              }}
-              className="rounded-full px-2 py-1.5 text-[10px] font-medium text-ink-faint transition hover:text-ink"
-            >
-              Batal
-            </button>
-          </form>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setAdding(true)}
-            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-lilac-600 transition hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400"
-          >
-            <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" aria-hidden="true">
-              <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-            </svg>
-            Tambah tugas
-          </button>
-        )}
-      </div>
+      <p className="mt-3 border-t border-dashed border-line pt-3 text-[10px] leading-relaxed text-ink-faint">
+        Pratinjau saja. Tambah dan atur tugas setelah masuk ke dashboard.
+      </p>
     </div>
   );
 }

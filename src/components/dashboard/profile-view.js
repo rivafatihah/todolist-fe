@@ -10,6 +10,7 @@ export default function ProfileView() {
     displayName,
     profileName,
     stats,
+    todos,
     schedule,
     saveDisplayName,
     logout,
@@ -20,7 +21,7 @@ export default function ProfileView() {
   const trimmed = name.trim();
   const changed = trimmed !== displayName;
   const localInitial = (trimmed || user?.nama || 'K').charAt(0).toUpperCase();
-  const localScheduleCount = Object.keys(schedule).length;
+  const localScheduleCount = todos.filter((todo) => Boolean(schedule?.[todo.id])).length;
 
   function handleSubmit(event) {
     event.preventDefault();
@@ -46,16 +47,30 @@ export default function ProfileView() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={logout}
-          className="inline-flex w-fit items-center gap-2 rounded-full border border-line bg-paper px-4 py-2.5 text-xs font-semibold text-ink-soft transition hover:border-ink/20 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400"
-        >
-          Keluar akun
-          <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden="true">
-            <path d="M6 3H3.5v10H6M9.5 5.5 12 8l-2.5 2.5M5.5 8H12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={logout}
+            className="inline-flex w-fit items-center gap-2 rounded-full border border-line bg-paper px-4 py-2.5 text-xs font-semibold text-ink-soft transition hover:border-ink/20 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400"
+          >
+            Keluar akun
+            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden="true">
+              <path d="M6 3H3.5v10H6M9.5 5.5 12 8l-2.5 2.5M5.5 8H12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            disabled
+            aria-label="Hapus akun (demo, belum tersedia)"
+            title="Hapus akun (demo, belum tersedia)"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-rose-200 bg-rose-50/70 text-rose-400 disabled:cursor-not-allowed"
+          >
+            <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" aria-hidden="true">
+              <path d="M3.5 4.5h9M6 4.5V3.5c0-.55.45-1 1-1h2c.55 0 1 .45 1 1v1M5 4.5l.5 8.1c0 .5.4.9.9.9h3.2c.5 0 .9-.4.9-.9l.5-8.1M6.8 7v4M9.2 7v4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        </div>
       </section>
 
       <div className="scene-in scene-in-1 mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-start">
@@ -146,7 +161,7 @@ export default function ProfileView() {
               </div>
               <div className="rounded-xl border border-line bg-cream/40 p-3">
                 <p className="font-display text-3xl text-ink">{localScheduleCount}</p>
-                <p className="mt-1 text-[10px] text-ink-faint">Tanggal lokal</p>
+                <p className="mt-1 text-[10px] text-ink-faint">Jadwal lokal</p>
               </div>
             </div>
           </section>
@@ -163,11 +178,11 @@ export default function ProfileView() {
               </li>
               <li className="flex gap-2.5">
                 <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-lilac-400" />
-                Tanggal jadwal dan nama tampilan hanya tersimpan di browser ini.
+                Tanggal, jam jadwal, dan nama tampilan hanya tersimpan di browser ini.
               </li>
               <li className="flex gap-2.5">
                 <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-ink/40" />
-                Tidak ada tombol hapus akun karena aksi itu tidak didukung backend.
+                Ikon hapus akun masih demo dan belum aktif; akun tidak benar-benar dihapus.
               </li>
             </ul>
             <Link

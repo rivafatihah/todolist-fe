@@ -21,7 +21,7 @@ const faqs = [
   {
     question: 'Apakah jadwal kalender tersinkron antar-perangkat?',
     answer:
-      'Belum. Tanggal jadwal dan nama tampilan disimpan di browser perangkat ini. Judul, catatan, dan status tugas tetap tersimpan di akunmu di server.',
+      'Belum. Tanggal, jam, dan nama tampilan disimpan di browser perangkat ini. Judul, catatan, dan status tugas tetap tersimpan di akunmu di server.',
   },
   {
     question: 'Apakah orang lain bisa melihat tugas saya?',
@@ -225,7 +225,7 @@ const features = [
     index: '02',
     title: 'Beri tanggal, bukan tekanan.',
     body:
-      'Atur tugas ke hari tertentu lewat kalender. Tugas tanpa tanggal tetap muncul dari tanggal dibuat.',
+      'Atur rentang tanggal dan jam lewat kalender. Tugas tanpa tanggal tetap muncul dari tanggal dibuat.',
     artifact: <ScheduleArtifact />,
   },
   {
@@ -255,7 +255,7 @@ export default function LandingPage() {
 
       <main id="konten">
         <section className="relative overflow-hidden border-b border-line">
-          <div className="mx-auto max-w-6xl px-5 sm:px-8">
+          <div className="landing-container px-5 sm:px-8">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/80 py-3 text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-faint sm:text-[10px]">
               <span>Kiroku / Catatan harian</span>
               <span className="hidden md:inline">Tulis — atur — centang</span>
@@ -330,20 +330,21 @@ export default function LandingPage() {
                 />
                 <div className="mb-3 flex items-center justify-between gap-3 text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-faint">
                   <span>Pratinjau</span>
-                  <span>Bisa diklik</span>
+                  <span>Contoh interaktif</span>
                 </div>
                 <div className="animate-rise" style={{ animationDelay: '140ms' }}>
                   <ProductPreview />
                 </div>
                 <p className="mt-3 text-[10px] leading-relaxed text-ink-faint">
-                  Contoh ruang kerja. Coba ganti tab dan centang tugasnya.
+                  Contoh ruang kerja. Coba ganti tab dan centang contoh tugasnya. Tambah
+                  tugas dilakukan setelah masuk.
                 </p>
               </div>
             </div>
           </div>
         </section>
 
-        <section id="fitur" className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
+        <section id="fitur" className="landing-container px-5 py-16 sm:px-8 lg:py-24">
           <Reveal className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
             <div className="max-w-2xl">
               <Eyebrow index="01">Alat harian</Eyebrow>
@@ -390,7 +391,7 @@ export default function LandingPage() {
             02
           </span>
 
-          <div className="relative mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
+          <div className="relative landing-container px-5 py-16 sm:px-8 lg:py-24">
             <div className="grid gap-12 lg:grid-cols-[0.78fr_1.22fr] lg:items-center lg:gap-16">
               <Reveal>
                 <p className="flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-mint-300">
@@ -402,8 +403,8 @@ export default function LandingPage() {
                   Tanggalnya jelas. <span className="italic text-mint-300">Kepalanya nggak menebak.</span>
                 </h2>
                 <p className="mt-5 max-w-md text-sm leading-relaxed text-cream/65">
-                  Buka kalender, pilih tanggal, lihat tugas hari itu. Tambah, ubah, atau
-                  hapus tanpa pindah halaman.
+                  Buka kalender, pilih tanggal, lihat tugas hari itu lengkap dengan jam
+                  mulai dan selesai. Tambah, ubah, atau hapus tanpa pindah halaman.
                 </p>
 
                 <ul className="mt-6 space-y-3 border-t border-cream/15 pt-5 text-[13px] leading-relaxed text-cream/70">
@@ -422,8 +423,8 @@ export default function LandingPage() {
                 </ul>
 
                 <p className="mt-6 max-w-sm border-l-2 border-mint-300/50 pl-3 text-[11px] leading-relaxed text-cream/45">
-                  Catatan jujur: tanggal jadwal disimpan di browser ini, jadi belum
-                  tersinkron antar-perangkat.
+                  Catatan jujur: tanggal dan jam jadwal disimpan di browser ini, jadi
+                  belum tersinkron antar-perangkat.
                 </p>
               </Reveal>
 
@@ -438,7 +439,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="wawasan" className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
+        <section id="wawasan" className="landing-container px-5 py-16 sm:px-8 lg:py-24">
           <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-16">
             <Reveal>
               <Eyebrow index="03">Wawasan</Eyebrow>
@@ -490,7 +491,7 @@ export default function LandingPage() {
         </section>
 
         <section id="cara-kerja" className="border-y border-line bg-paper">
-          <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-20">
+          <div className="landing-container px-5 py-16 sm:px-8 lg:py-20">
             <Reveal className="max-w-2xl">
               <Eyebrow index="04">Cara kerja</Eyebrow>
               <h2 className="mt-3 font-display text-[2rem] font-medium leading-[1.06] tracking-[-0.025em] text-ink sm:text-[2.5rem] lg:text-[2.9rem]">
@@ -514,7 +515,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-20">
+        <section className="landing-container px-5 py-16 sm:px-8 lg:py-20">
           <Reveal className="grid gap-6 lg:grid-cols-[6rem_minmax(0,1fr)] lg:gap-10">
             <span
               aria-hidden="true"
@@ -535,7 +536,7 @@ export default function LandingPage() {
         </section>
 
         <section id="faq" className="border-t border-line bg-paper">
-          <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
+          <div className="landing-container px-5 py-16 sm:px-8 lg:py-24">
             <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
               <div>
                 <Eyebrow index="05">FAQ</Eyebrow>
@@ -572,7 +573,7 @@ export default function LandingPage() {
 
         <section className="relative overflow-hidden border-y border-ink bg-ink text-cream">
           <div aria-hidden="true" className="editorial-grid pointer-events-none absolute inset-0" />
-          <div className="relative mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-20">
+          <div className="relative landing-container px-5 py-16 sm:px-8 lg:py-20">
             <div className="grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
               <div>
                 <p className="flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-mint-300">
@@ -632,7 +633,7 @@ export default function LandingPage() {
       </main>
 
       <footer className="bg-cream">
-        <div className="mx-auto max-w-6xl px-5 py-12 sm:px-8 lg:py-14">
+        <div className="landing-container px-5 py-12 sm:px-8 lg:py-14">
           <div className="grid gap-10 sm:grid-cols-[1.1fr_0.9fr] lg:grid-cols-[1.2fr_0.8fr_0.8fr]">
             <div className="max-w-xs">
               <Logo markClassName="h-9 w-9" textClassName="text-[1.3rem]" />
@@ -671,7 +672,7 @@ export default function LandingPage() {
 
           <div className="mt-10 flex flex-col gap-2 border-t border-line pt-5 text-[10px] text-ink-faint sm:flex-row sm:items-center sm:justify-between">
             <p>Kiroku — catatan harian.</p>
-            <p>Jadwal kalender tersimpan lokal di perangkat.</p>
+            <p>Tanggal dan jam jadwal tersimpan lokal di perangkat.</p>
           </div>
         </div>
       </footer>

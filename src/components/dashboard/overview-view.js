@@ -4,10 +4,14 @@ import { useMemo } from 'react';
 import Link from 'next/link';
 import {
   formatLongDay,
-  formatRelativeDate,
+  formatScheduleMoment,
   getCreatedDateKey,
   getLastNDays,
-  getTodoDateKey,
+  getTodoEndKey,
+  getTodoSchedule,
+  getTodoStartAt,
+  getTodoStartKey,
+  isTodoOnDate,
   todayKey,
 } from '@/lib/calendar';
 import ActivityChart from './activity-chart';
@@ -43,8 +47,15 @@ export default function OverviewView() {
   const todayTodos = useMemo(
     () =>
       todos
-        .filter((todo) => getTodoDateKey(todo, schedule) === today)
-        .sort((left, right) => Number(Boolean(left.is_done)) - Number(Boolean(right.is_done)))
+        .filter((todo) => isTodoOnDate(todo, schedule, today))
+        .sort((left, right) => {
+          const doneDiff = Number(Boolean(left.is_done)) - Number(Boolean(right.is_done));
+          if (doneDiff !== 0) return doneDiff;
+
+          const leftStart = getTodoStartAt(left, schedule)?.getTime() ?? Number.POSITIVE_INFINITY;
+          const rightStart = getTodoStartAt(right, schedule)?.getTime() ?? Number.POSITIVE_INFINITY;
+          return leftStart - rightStart;
+        })
         .slice(0, 5),
     [todos, schedule, today]
   );
@@ -53,12 +64,14 @@ export default function OverviewView() {
     () =>
       stats.active
         .filter((todo) => {
-          const key = getTodoDateKey(todo, schedule);
-          return Boolean(schedule?.[todo.id]) && key > today;
+          if (!getTodoSchedule(todo, schedule)) return false;
+          return getTodoStartKey(todo, schedule) > today;
         })
-        .sort((left, right) =>
-          getTodoDateKey(left, schedule).localeCompare(getTodoDateKey(right, schedule))
-        )
+        .sort((left, right) => {
+          const leftStart = getTodoStartAt(left, schedule)?.getTime() ?? Number.POSITIVE_INFINITY;
+          const rightStart = getTodoStartAt(right, schedule)?.getTime() ?? Number.POSITIVE_INFINITY;
+          return leftStart - rightStart;
+        })
         .slice(0, 4),
     [stats.active, schedule, today]
   );
@@ -238,21 +251,25 @@ export default function OverviewView() {
 
             {upcoming.length === 0 ? (
               <p className="mt-4 text-xs leading-relaxed text-ink-soft">
-                Belum ada tugas dengan tanggal mendatang. Atur tanggal lewat halaman tugas atau kalender.
+                Belum ada tugas dengan tanggal mendatang. Atur tanggal dan jam lewat halaman tugas atau kalender.
               </p>
             ) : (
               <ul className="mt-3 divide-y divide-lilac-200/60 border-t border-lilac-200/60">
-                {upcoming.map((todo) => (
-                  <li key={todo.id} className="flex items-start justify-between gap-3 py-3">
-                    <div className="min-w-0">
+                {upcoming.map((todo) => {
+                  const entry = getTodoSchedule(todo, schedule);
+
+                  return (
+                    <li key={todo.id} className="py-3">
                       <p className="truncate text-[13px] font-medium text-ink">{todo.judul}</p>
                       <p className="mt-0.5 text-[10px] text-ink-faint">{todo.deskripsi || 'Tanpa catatan'}</p>
-                    </div>
-                    <span className="shrink-0 rounded-full bg-paper px-2 py-1 text-[10px] font-medium text-lilac-600">
-                      {formatRelativeDate(getTodoDateKey(todo, schedule))}
-                    </span>
-                  </li>
-                ))}
+                      <p className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[10px] font-medium text-lilac-600">
+                        <span>Mulai {formatScheduleMoment(getTodoStartKey(todo, schedule), entry?.startTime)}</span>
+                        <span className="text-ink-faint">·</span>
+                        <span>Selesai {formatScheduleMoment(getTodoEndKey(todo, schedule), entry?.endTime)}</span>
+                      </p>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </section>
@@ -298,7 +315,7 @@ export default function OverviewView() {
       </div>
 
       <p className="mt-5 text-right text-[10px] text-ink-faint">
-        Ringkasan untuk {displayName}. Jadwal tersimpan di perangkat ini.
+        Ringkasan untuk {displayName}. Tanggal dan jam jadwal tersimpan di perangkat ini.
       </p>
     </>
   );
