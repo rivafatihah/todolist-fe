@@ -2,10 +2,15 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { apiRequest } from '@/lib/api';
+import { clearSession } from '@/lib/session';
 import { useDashboard } from './dashboard-provider';
 
 export default function ProfileView() {
+  const router = useRouter();
   const {
+    token,
     user,
     displayName,
     profileName,
@@ -14,9 +19,11 @@ export default function ProfileView() {
     schedule,
     saveDisplayName,
     logout,
+    notify,
   } = useDashboard();
   const [name, setName] = useState(displayName);
   const [saved, setSaved] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const trimmed = name.trim();
   const changed = trimmed !== displayName;
@@ -28,6 +35,28 @@ export default function ProfileView() {
     saveDisplayName(trimmed);
     setSaved(true);
     window.setTimeout(() => setSaved(false), 2600);
+  }
+
+  async function handleDeleteAccount() {
+    if (deleting) return;
+
+    const confirmed = window.confirm(
+      'Yakin ingin menghapus akun ini secara permanen? Semua data tugas di server juga akan ikut terhapus.'
+    );
+    if (!confirmed) return;
+
+    setDeleting(true);
+    try {
+      await apiRequest('/api/auth/me', {
+        method: 'DELETE',
+        token,
+      });
+      clearSession();
+      router.replace('/login');
+    } catch (err) {
+      setDeleting(false);
+      notify(err?.message || 'Gagal menghapus akun.', 'error');
+    }
   }
 
   return (
@@ -61,10 +90,11 @@ export default function ProfileView() {
 
           <button
             type="button"
-            disabled
-            aria-label="Hapus akun (demo, belum tersedia)"
-            title="Hapus akun (demo, belum tersedia)"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-rose-200 bg-rose-50/70 text-rose-400 disabled:cursor-not-allowed"
+            disabled={deleting}
+            onClick={handleDeleteAccount}
+            aria-label="Hapus akun permanen"
+            title="Hapus akun permanen"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-rose-200 bg-rose-50/70 text-rose-600 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" aria-hidden="true">
               <path d="M3.5 4.5h9M6 4.5V3.5c0-.55.45-1 1-1h2c.55 0 1 .45 1 1v1M5 4.5l.5 8.1c0 .5.4.9.9.9h3.2c.5 0 .9-.4.9-.9l.5-8.1M6.8 7v4M9.2 7v4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
@@ -181,8 +211,8 @@ export default function ProfileView() {
                 Tanggal, jam jadwal, dan nama tampilan hanya tersimpan di browser ini.
               </li>
               <li className="flex gap-2.5">
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-ink/40" />
-                Ikon hapus akun masih demo dan belum aktif; akun tidak benar-benar dihapus.
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500" />
+                Menghapus akun akan menghapus data akun dan tugas di database MySQL secara permanen.
               </li>
             </ul>
             <Link

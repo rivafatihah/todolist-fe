@@ -47,6 +47,19 @@ const loadingActions = {
   logout: () => {},
 };
 
+function normalizeDateField(value) {
+  if (!value) return null;
+  const trimmed = String(value).trim().slice(0, 10);
+  return trimmed || null;
+}
+
+function normalizeTimeField(value) {
+  if (!value) return null;
+  const trimmed = String(value).trim();
+  if (!trimmed) return null;
+  return trimmed.length >= 5 ? trimmed.slice(0, 8) : trimmed;
+}
+
 export default function DashboardProvider({ children }) {
   const router = useRouter();
   const session = useSession();
@@ -263,6 +276,11 @@ function AuthenticatedDashboardProvider({ session, children }) {
   async function createTodo({
     judul,
     deskripsi = '',
+    status = 'belum_dikerjakan',
+    tanggal_mulai = null,
+    tanggal_selesai = null,
+    jam_mulai = null,
+    jam_selesai = null,
     startDate = '',
     startTime = '',
     endDate = '',
@@ -270,6 +288,18 @@ function AuthenticatedDashboardProvider({ session, children }) {
   }) {
     const title = judul.trim();
     if (!title) return null;
+
+    const resolvedStartDate = normalizeDateField(tanggal_mulai ?? startDate);
+    const resolvedEndDate = resolvedStartDate
+      ? normalizeDateField(tanggal_selesai ?? endDate) || resolvedStartDate
+      : null;
+    const resolvedStartTime = resolvedStartDate
+      ? normalizeTimeField(jam_mulai ?? startTime)
+      : null;
+    const resolvedEndTime = resolvedStartDate
+      ? normalizeTimeField(jam_selesai ?? endTime)
+      : null;
+    const resolvedStatus = status || 'belum_dikerjakan';
 
     setError('');
 
@@ -279,7 +309,13 @@ function AuthenticatedDashboardProvider({ session, children }) {
         token,
         body: {
           judul: title,
-          deskripsi: deskripsi.trim() || undefined,
+          deskripsi: deskripsi ? String(deskripsi).trim() || null : null,
+          status: resolvedStatus,
+          tanggal_mulai: resolvedStartDate,
+          tanggal_selesai: resolvedEndDate,
+          jam_mulai: resolvedStartTime,
+          jam_selesai: resolvedEndTime,
+          is_done: resolvedStatus === 'selesai_dikerjakan',
         },
       });
 
@@ -293,16 +329,16 @@ function AuthenticatedDashboardProvider({ session, children }) {
         created = data[0] || null;
       }
 
-      if (created?.id && startDate) {
+      if (created?.id && resolvedStartDate) {
         setScheduleEntry(created.id, {
-          startDate,
-          startTime,
-          endDate: endDate || startDate,
-          endTime,
+          startDate: resolvedStartDate,
+          startTime: resolvedStartTime || '',
+          endDate: resolvedEndDate || resolvedStartDate,
+          endTime: resolvedEndTime || '',
         });
       }
 
-      notify(startDate ? 'Tugas dan jadwal ditambahkan.' : 'Tugas ditambahkan.');
+      notify(resolvedStartDate ? 'Tugas dan jadwal ditambahkan.' : 'Tugas ditambahkan.');
       return created;
     } catch (err) {
       if (!handleAuthError(err)) {
@@ -315,7 +351,7 @@ function AuthenticatedDashboardProvider({ session, children }) {
     }
   }
 
-  async function updateTodo(id, { judul, deskripsi, schedule: nextSchedule } = {}) {
+  async function updateTodo(id, { judul, deskripsi, status, schedule: nextSchedule } = {}) {
     if (pendingIds.includes(id)) return false;
 
     const payload = {};
@@ -328,6 +364,27 @@ function AuthenticatedDashboardProvider({ session, children }) {
 
     if (deskripsi !== undefined) {
       payload.deskripsi = deskripsi.trim();
+    }
+
+    if (status !== undefined) {
+      payload.status = status;
+      payload.is_done = status === 'selesai_dikerjakan';
+    }
+
+    if (nextSchedule !== undefined) {
+      const normalized = normalizeScheduleEntry(nextSchedule);
+      payload.tanggal_mulai = normalized?.startDate
+        ? normalizeDateField(normalized.startDate)
+        : null;
+      payload.tanggal_selesai = normalized?.endDate
+        ? normalizeDateField(normalized.endDate)
+        : null;
+      payload.jam_mulai = normalized?.startTime
+        ? normalizeTimeField(normalized.startTime)
+        : null;
+      payload.jam_selesai = normalized?.endTime
+        ? normalizeTimeField(normalized.endTime)
+        : null;
     }
 
     setError('');
@@ -387,16 +444,17 @@ function AuthenticatedDashboardProvider({ session, children }) {
     markPending(todo.id, true);
 
     try {
+      const nextStatus = nextDone ? 'selesai_dikerjakan' : 'belum_dikerjakan';
       const res = await apiRequest(`/api/todos/${todo.id}`, {
         method: 'PUT',
         token,
-        body: { is_done: nextDone },
+        body: { is_done: nextDone, status: nextStatus },
       });
 
       setTodos((prev) =>
         prev.map((item) =>
           item.id === todo.id
-            ? res?.data || { ...item, is_done: nextDone ? 1 : 0 }
+            ? res?.data || { ...item, is_done: nextDone ? 1 : 0, status: nextStatus }
             : item
         )
       );

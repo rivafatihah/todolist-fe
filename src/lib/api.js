@@ -19,6 +19,16 @@ function getStoredToken() {
   return localStorage.getItem('token');
 }
 
+function normalizeDate(value) {
+  return value ? String(value).slice(0, 10) : null;
+}
+
+function normalizeTime(value) {
+  if (!value) return null;
+  const str = String(value).trim();
+  return str.length >= 5 ? str.slice(0, 8) : str;
+}
+
 export async function apiRequest(
   endpoint,
   { method = 'GET', body, token, signal, timeout = DEFAULT_TIMEOUT_MS } = {}
@@ -99,13 +109,27 @@ export async function getTodos() {
   return Array.isArray(res?.data) ? res.data : [];
 }
 
-export async function createTodo({ judul, deskripsi = null, tanggal = null }) {
+export async function createTodo({
+  judul,
+  deskripsi = null,
+  tanggal = null,
+  status = 'belum_dikerjakan',
+  tanggal_mulai = null,
+  tanggal_selesai = null,
+  jam_mulai = null,
+  jam_selesai = null,
+}) {
   const res = await apiRequest('/api/todos', {
     method: 'POST',
     body: {
       judul,
       deskripsi: deskripsi ? String(deskripsi).trim() : null,
-      tanggal: tanggal ? String(tanggal).slice(0, 10) : null,
+      tanggal: normalizeDate(tanggal),
+      status: status || 'belum_dikerjakan',
+      tanggal_mulai: normalizeDate(tanggal_mulai),
+      tanggal_selesai: normalizeDate(tanggal_selesai),
+      jam_mulai: normalizeTime(jam_mulai),
+      jam_selesai: normalizeTime(jam_selesai),
     },
   });
   return res?.data ?? res;
@@ -113,8 +137,21 @@ export async function createTodo({ judul, deskripsi = null, tanggal = null }) {
 
 export async function updateTodo(id, payload) {
   const body = { ...payload };
+
   if (body.tanggal !== undefined) {
-    body.tanggal = body.tanggal ? String(body.tanggal).slice(0, 10) : null;
+    body.tanggal = normalizeDate(body.tanggal);
+  }
+  if (body.tanggal_mulai !== undefined) {
+    body.tanggal_mulai = normalizeDate(body.tanggal_mulai);
+  }
+  if (body.tanggal_selesai !== undefined) {
+    body.tanggal_selesai = normalizeDate(body.tanggal_selesai);
+  }
+  if (body.jam_mulai !== undefined) {
+    body.jam_mulai = normalizeTime(body.jam_mulai);
+  }
+  if (body.jam_selesai !== undefined) {
+    body.jam_selesai = normalizeTime(body.jam_selesai);
   }
 
   const res = await apiRequest(`/api/todos/${id}`, {
