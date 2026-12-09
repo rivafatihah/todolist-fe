@@ -5,6 +5,7 @@ import {
   formatRelativeDate,
   formatScheduleMoment,
   getCreatedDateKey,
+  getScheduleValidationMessage,
   getTodoEndKey,
   getTodoSchedule,
   getTodoStartKey,
@@ -101,7 +102,7 @@ export default function TaskItem({
   compact = false,
   showActions = true,
 }) {
-  const { pendingIds, schedule, toggleTodo, setTodoStatus, updateTodo, deleteTodo } =
+  const { pendingIds, schedule, toggleTodo, setTodoStatus, updateTodo, deleteTodo, notify } =
     useDashboard();
   const [editing, setEditing] = useState(false);
   const [editJudul, setEditJudul] = useState('');
@@ -166,19 +167,12 @@ export default function TaskItem({
   }
 
   function validateSchedule() {
-    if (!editStartDate) return '';
-
-    const endDate = editEndDate || editStartDate;
-
-    if (endDate < editStartDate) {
-      return 'Tanggal selesai tidak boleh sebelum tanggal mulai.';
-    }
-
-    if (endDate === editStartDate && editStartTime && editEndTime && editEndTime <= editStartTime) {
-      return 'Jam selesai harus setelah jam mulai.';
-    }
-
-    return '';
+    return getScheduleValidationMessage({
+      startDate: editStartDate,
+      startTime: editStartTime,
+      endDate: editEndDate || editStartDate,
+      endTime: editEndTime,
+    });
   }
 
   async function saveEdit(scheduleOverride) {
@@ -194,13 +188,22 @@ export default function TaskItem({
   async function handleSave(event) {
     event.preventDefault();
 
+    if (isPending) return;
+
     const title = editJudul.trim();
-    if (!title || isPending) return;
+
+    if (!title) {
+      const message = 'Judul tugas tidak boleh kosong.';
+      setFormError(message);
+      notify(message, 'error', { force: true });
+      return;
+    }
 
     const validation = validateSchedule();
 
     if (validation) {
       setFormError(validation);
+      notify(validation, 'error', { force: true });
       return;
     }
 
@@ -239,6 +242,7 @@ export default function TaskItem({
       {editing ? (
         <form
           onSubmit={handleSave}
+          noValidate
           className="w-full rounded-xl border border-line bg-paper p-3"
         >
           <div className="flex items-center gap-2">
@@ -282,56 +286,59 @@ export default function TaskItem({
           />
 
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            <div>
-              <p className="text-[10px] font-medium uppercase tracking-[0.1em] text-ink-faint">
-                Mulai
-              </p>
-              <div className="mt-1 flex gap-2">
-                <input
-                  type="date"
-                  aria-label="Tanggal mulai"
-                  value={editStartDate}
-                  onChange={(event) => handleStartDateChange(event.target.value)}
-                  className={`${fieldClass} min-w-0 flex-1`}
-                />
-                <input
-                  type="time"
-                  aria-label="Jam mulai"
-                  value={editStartTime}
-                  onChange={(event) => setEditStartTime(event.target.value)}
-                  className={`${fieldClass} w-[7rem] shrink-0`}
-                />
-              </div>
-            </div>
-            <div>
-              <p className="text-[10px] font-medium uppercase tracking-[0.1em] text-ink-faint">
-                Selesai
-              </p>
-              <div className="mt-1 flex gap-2">
-                <input
-                  type="date"
-                  aria-label="Tanggal selesai"
-                  min={editStartDate || undefined}
-                  disabled={!editStartDate}
-                  value={editEndDate}
-                  onChange={(event) => setEditEndDate(event.target.value)}
-                  className={`${fieldClass} min-w-0 flex-1 disabled:cursor-not-allowed disabled:opacity-60`}
-                />
-                <input
-                  type="time"
-                  aria-label="Jam selesai"
-                  min={
-                    editEndDate === editStartDate && editStartTime
-                      ? editStartTime
-                      : undefined
-                  }
-                  disabled={!editStartDate}
-                  value={editEndTime}
-                  onChange={(event) => setEditEndTime(event.target.value)}
-                  className={`${fieldClass} w-[7rem] shrink-0 disabled:cursor-not-allowed disabled:opacity-60`}
-                />
-              </div>
-            </div>
+            <label className="block">
+              <span className="text-[10px] font-medium uppercase tracking-[0.1em] text-ink-faint">
+                Tanggal mulai
+              </span>
+              <input
+                type="date"
+                value={editStartDate}
+                onChange={(event) => handleStartDateChange(event.target.value)}
+                className={`${fieldClass} mt-1 min-w-0`}
+              />
+            </label>
+            <label className="block">
+              <span className="text-[10px] font-medium uppercase tracking-[0.1em] text-ink-faint">
+                Jam mulai
+              </span>
+              <input
+                type="time"
+                value={editStartTime}
+                onChange={(event) => setEditStartTime(event.target.value)}
+                disabled={!editStartDate}
+                className={`${fieldClass} mt-1 min-w-0 disabled:cursor-not-allowed disabled:opacity-60`}
+              />
+            </label>
+            <label className="block">
+              <span className="text-[10px] font-medium uppercase tracking-[0.1em] text-ink-faint">
+                Tanggal selesai
+              </span>
+              <input
+                type="date"
+                min={editStartDate || undefined}
+                disabled={!editStartDate}
+                value={editEndDate}
+                onChange={(event) => setEditEndDate(event.target.value)}
+                className={`${fieldClass} mt-1 min-w-0 disabled:cursor-not-allowed disabled:opacity-60`}
+              />
+            </label>
+            <label className="block">
+              <span className="text-[10px] font-medium uppercase tracking-[0.1em] text-ink-faint">
+                Jam selesai
+              </span>
+              <input
+                type="time"
+                min={
+                  editEndDate === editStartDate && editStartTime
+                    ? editStartTime
+                    : undefined
+                }
+                disabled={!editStartDate}
+                value={editEndTime}
+                onChange={(event) => setEditEndTime(event.target.value)}
+                className={`${fieldClass} mt-1 min-w-0 disabled:cursor-not-allowed disabled:opacity-60`}
+              />
+            </label>
           </div>
 
           {formError && (

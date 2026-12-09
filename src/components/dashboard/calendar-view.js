@@ -10,6 +10,7 @@ import {
   formatMonthYear,
   getMonthMatrix,
   getTodoDateKeys,
+  isPastDateKey,
   isTodayKey,
   parseDateKey,
   sortTodosByDate,
@@ -95,6 +96,7 @@ export default function CalendarView() {
   }
 
   const selectedDate = parseDateKey(selectedKey);
+  const selectedIsPast = isPastDateKey(selectedKey);
 
   return (
     <>
@@ -195,7 +197,7 @@ export default function CalendarView() {
                       ? `${formatFullDate(cell.key)}, ${items.length} tugas: ${statusCounts[TODO_STATUS.SEDANG]} sedang, ${statusCounts[TODO_STATUS.BELUM]} belum, ${statusCounts[TODO_STATUS.SELESAI]} selesai`
                       : `${formatFullDate(cell.key)}, tidak ada tugas`
                   }
-                  className={`group relative flex min-h-[58px] flex-col rounded-lg border p-1.5 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 sm:min-h-[84px] sm:p-2 ${
+                  className={`group relative flex min-h-[58px] flex-col rounded-lg border p-1.5 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 sm:min-h-[104px] sm:p-2 ${
                     selected
                       ? 'border-ink bg-ink text-cream shadow-[0_14px_30px_-24px_rgba(43,36,51,0.8)]'
                       : cell.inMonth
@@ -217,7 +219,7 @@ export default function CalendarView() {
                     </span>
                     {items.length > 0 && (
                       <span
-                        className={`rounded-full px-1.5 py-0.5 text-[8px] font-semibold tabular-nums sm:text-[9px] ${
+                        className={`rounded-full px-1.5 py-0.5 text-[9px] font-semibold tabular-nums sm:text-[10px] ${
                           selected
                             ? 'bg-cream/15 text-cream/80'
                             : 'bg-lilac-50 text-lilac-600'
@@ -237,12 +239,12 @@ export default function CalendarView() {
                         <span key={todo.id} className="flex min-w-0 items-center gap-1">
                           <span
                             aria-hidden="true"
-                            className={`h-1 w-1 shrink-0 rounded-full ${
+                            className={`h-1.5 w-1.5 shrink-0 rounded-full ${
                               selected ? meta.selectedDotClass : meta.dotClass
                             }`}
                           />
                           <span
-                            className={`truncate text-[9px] leading-tight ${
+                            className={`truncate text-[13px] leading-snug ${
                               selected ? meta.selectedTitleClass : meta.titleClass
                             }`}
                           >
@@ -252,7 +254,7 @@ export default function CalendarView() {
                       );
                     })}
                     {items.length > 2 && (
-                      <span className={`text-[8px] ${selected ? 'text-cream/50' : 'text-ink-faint'}`}>
+                      <span className={`text-[11px] ${selected ? 'text-cream/50' : 'text-ink-faint'}`}>
                         +{items.length - 2} lagi
                       </span>
                     )}
@@ -315,7 +317,23 @@ export default function CalendarView() {
           </div>
 
           <div className="mt-4">
-            <QuickAdd key={selectedKey} defaultDate={selectedKey} stacked />
+            {selectedIsPast ? (
+              <div className="rounded-xl border border-line bg-paper px-3.5 py-3">
+                <p className="text-[11px] font-medium leading-relaxed text-ink-soft">
+                  Tanggal ini sudah lewat. Tugas hanya bisa ditambahkan untuk hari ini
+                  atau tanggal mendatang.
+                </p>
+                <button
+                  type="button"
+                  onClick={jumpToToday}
+                  className="mt-1.5 text-[11px] font-semibold text-lilac-600 transition hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400"
+                >
+                  Kembali ke hari ini
+                </button>
+              </div>
+            ) : (
+              <QuickAdd key={selectedKey} defaultDate={selectedKey} stacked />
+            )}
           </div>
 
           <div className="mt-5 border-t border-lilac-200/70 pt-4">

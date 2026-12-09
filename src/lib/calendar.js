@@ -88,6 +88,37 @@ export function normalizeScheduleEntry(value) {
   return { startDate, startTime, endDate, endTime };
 }
 
+export function getScheduleValidationMessage({
+  startDate,
+  startTime,
+  endDate,
+  endTime,
+  requireFuture = false,
+} = {}) {
+  if (!startDate) return '';
+
+  if (requireFuture && isPastDateKey(startDate)) {
+    return 'Tanggal mulai tidak boleh sebelum hari ini.';
+  }
+
+  const resolvedEndDate = endDate || startDate;
+
+  if (resolvedEndDate < startDate) {
+    return 'Tanggal selesai tidak boleh sebelum tanggal mulai.';
+  }
+
+  if (
+    resolvedEndDate === startDate &&
+    startTime &&
+    endTime &&
+    endTime <= startTime
+  ) {
+    return 'Jam selesai harus setelah jam mulai.';
+  }
+
+  return '';
+}
+
 export function getTodoSchedule(todo, schedule) {
   return normalizeScheduleEntry(schedule?.[todo?.id]);
 }
