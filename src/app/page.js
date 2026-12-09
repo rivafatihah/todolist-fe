@@ -4,6 +4,7 @@ import Navbar from '@/components/landing/Navbar';
 import ProductPreview from '@/components/landing/ProductPreview';
 import CalendarPanel from '@/components/landing/CalendarPanel';
 import HeroIllustration from '@/components/landing/HeroIllustration';
+import { HeroDoodles, HeroMascot } from '@/components/landing/HeroDecor';
 import InsightsPanel from '@/components/landing/InsightsPanel';
 import Reveal from '@/components/landing/Reveal';
 
@@ -255,13 +256,14 @@ export default function LandingPage() {
       <Navbar />
 
       <main id="konten">
-        <section className="relative overflow-hidden border-b border-line">
+        <section className="relative overflow-hidden border-b border-line bg-hero-cream">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-[440px] bg-[radial-gradient(70%_65%_at_50%_0%,rgba(225,213,240,0.55),rgba(250,248,243,0)_72%)]"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[620px] bg-[radial-gradient(90%_75%_at_50%_-10%,rgba(230,224,237,0.9)_0%,rgba(230,224,237,0.45)_36%,rgba(250,248,245,0)_72%)]"
           />
+          <HeroDoodles />
 
-          <div className="landing-container px-5 sm:px-8">
+          <div className="landing-container relative z-10 px-5 sm:px-8">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/80 py-3 text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-faint sm:text-[10px]">
               <span>Kiroku / Catatan harian</span>
               <span className="hidden md:inline">Tulis — atur — centang</span>
@@ -271,35 +273,50 @@ export default function LandingPage() {
 
           <div className="relative">
             <div className="landing-container relative z-10 px-5 sm:px-8">
-              <div className="mx-auto max-w-3xl pt-14 text-center sm:pt-20 lg:pt-24">
+              <div className="mx-auto max-w-4xl pt-12 text-center sm:pt-16 lg:pt-20">
+                <div className="hero-fade relative z-10 mb-1 flex justify-center sm:mb-1 sm:justify-end sm:pr-[6%] lg:pr-[11%]">
+                  <span className="inline-flex -rotate-3 items-center gap-1.5 rounded-full border border-forest bg-sage px-3.5 py-1.5 text-[10px] font-semibold tracking-[0.01em] text-moss shadow-[0_2px_0_rgba(59,82,67,0.16)] sm:text-[11px]">
+                    <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" aria-hidden="true">
+                      <path
+                        d="M8 1.5c.4 3.3 1.6 4.5 4.9 4.9-3.3.4-4.5 1.6-4.9 4.9-.4-3.3-1.6-4.5-4.9-4.9C6.4 6 7.6 4.8 8 1.5Z"
+                        fill="#8C6BB1"
+                      />
+                    </svg>
+                    Gratis &amp; tanpa ribet
+                  </span>
+                </div>
+
                 <div className="overflow-hidden pb-2">
-                  <h1 className="hero-mask font-display text-[2rem] font-medium leading-[1.02] tracking-[-0.04em] text-ink min-[420px]:text-[2.4rem] sm:text-[3.2rem] md:text-[3.6rem] lg:text-[4rem] xl:text-[4.4rem]">
+                  <h1 className="hero-mask font-display text-[1.7rem] font-medium leading-[1.02] tracking-[-0.04em] text-charcoal min-[380px]:text-[2rem] min-[420px]:text-[2.4rem] sm:text-[3.2rem] md:text-[3.6rem] lg:text-[4rem] xl:text-[4.4rem]">
                     <span className="block whitespace-nowrap">
-                      Beresin <span className="italic text-lilac-600">satu-satu.</span>
+                      Beresin <span className="italic text-lavender">satu-satu.</span>
                     </span>
                     <span className="mt-1 block whitespace-nowrap">Kepala tetap lega.</span>
                   </h1>
                 </div>
 
-                <p className="hero-fade hero-fade-2 mx-auto mt-6 max-w-xl text-[15px] leading-relaxed text-ink-soft sm:text-base">
+                <p className="hero-fade hero-fade-2 mx-auto mt-6 max-w-xl text-[15px] leading-relaxed text-charcoal/70 sm:text-base">
                   Tulis yang mengganjal, taruh tanggalnya, lalu centang saat beres. Kiroku
                   menyimpan sisanya supaya kamu bisa fokus ke satu hal dulu.
                 </p>
 
-                <div className="hero-fade hero-fade-3 mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                  <Link
-                    href="/register"
-                    className="group inline-flex items-center justify-center gap-2.5 rounded-full bg-mint-700 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-mint-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2 focus-visible:ring-offset-cream"
-                  >
-                    Mulai mencatat
-                    <ArrowIcon className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-                  </Link>
+                <div className="hero-fade hero-fade-3 mt-9 flex flex-col items-center justify-center gap-5 sm:flex-row sm:gap-7">
+                  <div className="relative">
+                    <Link
+                      href="/register"
+                      className="group inline-flex translate-y-0 items-center justify-center gap-2.5 rounded-full bg-forest py-3.5 pl-7 pr-12 text-sm font-semibold text-paper shadow-[0_5px_0_#24352A] transition-[transform,box-shadow] duration-150 ease-out hover:translate-y-[2px] hover:shadow-[0_3px_0_#24352A] active:translate-y-[5px] active:shadow-[0_0_0_#24352A] focus:outline-none focus-visible:ring-2 focus-visible:ring-lavender focus-visible:ring-offset-2 focus-visible:ring-offset-hero-cream"
+                    >
+                      Mulai mencatat
+                      <ArrowIcon className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                    </Link>
+                    <HeroMascot className="pointer-events-none absolute -bottom-4 -right-3 h-11 w-11 drop-shadow-[0_4px_8px_rgba(36,53,42,0.18)] sm:-bottom-6 sm:-right-5 sm:h-16 sm:w-16" />
+                  </div>
                   <a
                     href="#fitur"
-                    className="group inline-flex items-center justify-center gap-2 rounded-full border border-line bg-paper/60 px-5 py-3.5 text-sm font-semibold text-ink-soft transition hover:border-ink/20 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400"
+                    className="group inline-flex items-center justify-center gap-2 rounded-full border border-forest/25 bg-paper/60 px-5 py-3.5 text-sm font-semibold text-charcoal transition hover:border-forest/45 hover:bg-sage/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-lavender focus-visible:ring-offset-2 focus-visible:ring-offset-hero-cream"
                   >
-                    Lihat isinya
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full border border-line transition-transform duration-300 group-hover:translate-y-0.5">
+                    Lihat Isinya
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full border border-forest/20 bg-paper/80 transition-transform duration-300 group-hover:translate-y-0.5">
                       <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" aria-hidden="true">
                         <path d="M8 3v10M4 9l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
@@ -307,17 +324,17 @@ export default function LandingPage() {
                   </a>
                 </div>
 
-                <p className="hero-fade hero-fade-4 mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[10px] font-medium text-ink-faint lg:text-[11px]">
+                <p className="hero-fade hero-fade-4 mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[10px] font-medium text-charcoal/55 lg:text-[11px]">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-mint-500" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-forest" />
                     Gratis
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-lilac-400" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-lavender" />
                     Tanpa install
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-mint-300" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-sage ring-1 ring-forest/25" />
                     Cukup daftar
                   </span>
                 </p>

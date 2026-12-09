@@ -22,6 +22,15 @@
   --color-mint-500: #6faf80;
   --color-mint-700: #3d6849;
 
+  --color-hero-cream: #faf8f5;
+  --color-forest: #3b5243;
+  --color-forest-deep: #24352a;
+  --color-sage: #dce5de;
+  --color-lavender: #8c6bb1;
+  --color-lavender-pale: #e6e0ed;
+  --color-charcoal: #262927;
+  --color-moss: #2f4436;
+
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-display: var(--font-fraunces);
@@ -159,6 +168,21 @@ details[open] .faq-answer {
 
 .hero-fade-4 {
   animation-delay: 340ms;
+}
+
+@keyframes doodle-settle {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--doodle-shift, -10px), 0) rotate(var(--doodle-tilt, -2deg));
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+.doodle-settle {
+  animation: doodle-settle 680ms cubic-bezier(0.22, 1, 0.36, 1) var(--doodle-delay, 300ms) both;
 }
 
 @keyframes scene-in {
