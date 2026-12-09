@@ -33,7 +33,7 @@ const faqs = [
   {
     question: 'Bisa ganti email, password, atau menghapus akun?',
     answer:
-      'Belum dari aplikasi ini. Backend saat ini belum menyediakan endpoint profil. Hubungi pengelola aplikasi kalau perlu bantuan akun.',
+      'Ganti email dan password belum tersedia dari aplikasi ini. Menghapus akun bisa dilakukan di halaman Profil; seluruh tugas di server ikut terhapus permanen.',
   },
   {
     question: 'Perlu install aplikasi?',

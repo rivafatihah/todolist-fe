@@ -1,22 +1,22 @@
 'use client';
 
 import { useState } from 'react';
+import { STATUS_LIST, STATUS_META, TODO_STATUS } from '@/lib/todo-status';
 import { useDashboard } from './dashboard-provider';
 
 const scheduleFieldClass =
   'border-0 bg-transparent p-0 text-[11px] text-ink-soft focus:outline-none focus:ring-0';
 
-const STATUS_OPTIONS = [
-  { value: 'belum_dikerjakan', label: 'Belum dikerjakan' },
-  { value: 'sedang_dikerjakan', label: 'Sedang dikerjakan' },
-  { value: 'selesai_dikerjakan', label: 'Selesai dikerjakan' },
-];
+const STATUS_OPTIONS = STATUS_LIST.map((value) => ({
+  value,
+  label: STATUS_META[value].label,
+}));
 
 export default function QuickAdd({ defaultDate = '', onCreated, stacked = false }) {
   const { createTodo } = useDashboard();
   const [judul, setJudul] = useState('');
   const [deskripsi, setDeskripsi] = useState('');
-  const [status, setStatus] = useState('belum_dikerjakan');
+  const [status, setStatus] = useState(TODO_STATUS.BELUM);
   const [startDate, setStartDate] = useState(defaultDate);
   const [startTime, setStartTime] = useState('');
   const [endDate, setEndDate] = useState(defaultDate);
@@ -72,7 +72,7 @@ export default function QuickAdd({ defaultDate = '', onCreated, stacked = false 
       tanggal_selesai: cleanEndDate,
       jam_mulai: cleanStartTime,
       jam_selesai: cleanEndTime,
-      is_done: status === 'selesai_dikerjakan',
+      is_done: status === TODO_STATUS.SELESAI,
       startDate: cleanStartDate || '',
       startTime: cleanStartTime || '',
       endDate: cleanEndDate || '',
@@ -83,7 +83,7 @@ export default function QuickAdd({ defaultDate = '', onCreated, stacked = false 
     if (created) {
       setJudul('');
       setDeskripsi('');
-      setStatus('belum_dikerjakan');
+      setStatus(TODO_STATUS.BELUM);
       setStartDate(defaultDate);
       setStartTime('');
       setEndDate(defaultDate);

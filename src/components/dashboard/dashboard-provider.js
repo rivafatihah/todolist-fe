@@ -17,18 +17,24 @@ import {
   normalizeScheduleEntry,
   todayKey,
 } from '@/lib/calendar';
+import { TODO_STATUS, getTodoStatus } from '@/lib/todo-status';
 
 const DashboardContext = createContext(null);
 
 const TOAST_DURATION_MS = 3600;
 const UNDO_WINDOW_MS = 6000;
 const DELETE_COMMIT_MS = 6500;
+const VALID_STATUSES = [TODO_STATUS.BELUM, TODO_STATUS.SEDANG, TODO_STATUS.SELESAI];
 
 const emptyStats = {
   active: [],
+  notStarted: [],
+  inProgress: [],
   done: [],
   total: 0,
   activeCount: 0,
+  notStartedCount: 0,
+  inProgressCount: 0,
   doneCount: 0,
   progress: 0,
   scheduledToday: [],
@@ -39,6 +45,7 @@ const loadingActions = {
   createTodo: async () => null,
   updateTodo: async () => false,
   toggleTodo: async () => {},
+  setTodoStatus: async () => false,
   deleteTodo: async () => false,
   saveDisplayName: () => {},
   clearError: () => {},
@@ -276,7 +283,7 @@ function AuthenticatedDashboardProvider({ session, children }) {
   async function createTodo({
     judul,
     deskripsi = '',
-    status = 'belum_dikerjakan',
+    status = TODO_STATUS.BELUM,
     tanggal_mulai = null,
     tanggal_selesai = null,
     jam_mulai = null,
@@ -299,7 +306,7 @@ function AuthenticatedDashboardProvider({ session, children }) {
     const resolvedEndTime = resolvedStartDate
       ? normalizeTimeField(jam_selesai ?? endTime)
       : null;
-    const resolvedStatus = status || 'belum_dikerjakan';
+    const resolvedStatus = status || TODO_STATUS.BELUM;
 
     setError('');
 
@@ -315,7 +322,7 @@ function AuthenticatedDashboardProvider({ session, children }) {
           tanggal_selesai: resolvedEndDate,
           jam_mulai: resolvedStartTime,
           jam_selesai: resolvedEndTime,
-          is_done: resolvedStatus === 'selesai_dikerjakan',
+          is_done: resolvedStatus === TODO_STATUS.SELESAI,
         },
       });
 
@@ -368,7 +375,7 @@ function AuthenticatedDashboardProvider({ session, children }) {
 
     if (status !== undefined) {
       payload.status = status;
-      payload.is_done = status === 'selesai_dikerjakan';
+      payload.is_done = status === TODO_STATUS.SELESAI;
     }
 
     if (nextSchedule !== undefined) {
@@ -426,16 +433,20 @@ function AuthenticatedDashboardProvider({ session, children }) {
     }
   }
 
-  async function setTodoDone(
-    todo,
-    nextDone,
-    { undoable = true, successMessage = '' } = {}
-  ) {
-    if (pendingIds.includes(todo.id)) return false;
+  async function setTodoStatus(todo, nextStatus) {
+    if (!todo || pendingIds.includes(todo.id)) return false;
+    if (!VALID_STATUSES.includes(nextStatus)) {
+      return false;
+    }
 
-    const wasDone = Boolean(todo.is_done);
+    const currentStatus = getTodoStatus(todo);
+    if (currentStatus === nextStatus) return true;
 
-    if (wasDone && !nextDone && isTodoSchedulePastEnd(todo, schedule)) {
+    if (
+      currentStatus === TODO_STATUS.SELESAI &&
+      nextStatus !== TODO_STATUS.SELESAI &&
+      isTodoSchedulePastEnd(todo, schedule)
+    ) {
       notify('Jadwal sudah lewat; status selesai tidak bisa dibatalkan.', 'error');
       return false;
     }
@@ -444,7 +455,7 @@ function AuthenticatedDashboardProvider({ session, children }) {
     markPending(todo.id, true);
 
     try {
-      const nextStatus = nextDone ? 'selesai_dikerjakan' : 'belum_dikerjakan';
+      const nextDone = nextStatus === TODO_STATUS.SELESAI;
       const res = await apiRequest(`/api/todos/${todo.id}`, {
         method: 'PUT',
         token,
@@ -458,20 +469,6 @@ function AuthenticatedDashboardProvider({ session, children }) {
             : item
         )
       );
-
-      if (undoable && wasDone && !nextDone) {
-        notify('Status selesai dibatalkan.', 'success', {
-          actionLabel: 'Urungkan',
-          duration: UNDO_WINDOW_MS,
-          onAction: () =>
-            setTodoDone(todo, true, {
-              undoable: false,
-              successMessage: 'Status selesai dikembalikan.',
-            }),
-        });
-      } else if (successMessage) {
-        notify(successMessage);
-      }
 
       return true;
     } catch (err) {
@@ -487,8 +484,42 @@ function AuthenticatedDashboardProvider({ session, children }) {
     }
   }
 
+  async function setTodoDone(
+    todo,
+    nextDone,
+    { undoable = true, successMessage = '' } = {}
+  ) {
+    const wasDone = getTodoStatus(todo) === TODO_STATUS.SELESAI;
+    const ok = await setTodoStatus(
+      todo,
+      nextDone ? TODO_STATUS.SELESAI : TODO_STATUS.BELUM
+    );
+
+    if (!ok) return false;
+
+    if (undoable && wasDone && !nextDone) {
+      notify('Status selesai dibatalkan.', 'success', {
+        actionLabel: 'Urungkan',
+        duration: UNDO_WINDOW_MS,
+        onAction: () =>
+          setTodoDone(
+            { ...todo, is_done: 0, status: TODO_STATUS.BELUM },
+            true,
+            {
+              undoable: false,
+              successMessage: 'Status selesai dikembalikan.',
+            }
+          ),
+      });
+    } else if (successMessage) {
+      notify(successMessage);
+    }
+
+    return true;
+  }
+
   function toggleTodo(todo) {
-    return setTodoDone(todo, !Boolean(todo.is_done));
+    return setTodoDone(todo, getTodoStatus(todo) !== TODO_STATUS.SELESAI);
   }
 
   function restoreTodos(items) {
@@ -629,8 +660,23 @@ function AuthenticatedDashboardProvider({ session, children }) {
   }
 
   const stats = useMemo(() => {
-    const active = todos.filter((todo) => !Boolean(todo.is_done));
-    const done = todos.filter((todo) => Boolean(todo.is_done));
+    const notStarted = [];
+    const inProgress = [];
+    const done = [];
+
+    for (const todo of todos) {
+      const status = getTodoStatus(todo);
+
+      if (status === TODO_STATUS.SEDANG) {
+        inProgress.push(todo);
+      } else if (status === TODO_STATUS.SELESAI) {
+        done.push(todo);
+      } else {
+        notStarted.push(todo);
+      }
+    }
+
+    const active = [...inProgress, ...notStarted];
     const total = todos.length;
     const today = todayKey();
     const scheduledToday = todos.filter((todo) => isTodoOnDate(todo, schedule, today));
@@ -638,9 +684,13 @@ function AuthenticatedDashboardProvider({ session, children }) {
 
     return {
       active,
+      notStarted,
+      inProgress,
       done,
       total,
       activeCount: active.length,
+      notStartedCount: notStarted.length,
+      inProgressCount: inProgress.length,
       doneCount: done.length,
       progress: total > 0 ? Math.round((done.length / total) * 100) : 0,
       scheduledToday,
@@ -670,6 +720,7 @@ function AuthenticatedDashboardProvider({ session, children }) {
     createTodo,
     updateTodo,
     toggleTodo,
+    setTodoStatus,
     deleteTodo,
     saveDisplayName,
     clearError,

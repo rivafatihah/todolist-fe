@@ -1,5 +1,6 @@
 const tones = {
   ink: 'border-ink/10 bg-paper',
+  neutral: 'border-line bg-cream/60',
   mint: 'border-mint-200 bg-mint-50/70',
   lilac: 'border-lilac-200 bg-lilac-50/70',
   rose: 'border-rose-200 bg-rose-50/70',
@@ -7,6 +8,7 @@ const tones = {
 
 const dots = {
   ink: 'bg-ink',
+  neutral: 'bg-ink/25',
   mint: 'bg-mint-500',
   lilac: 'bg-lilac-400',
   rose: 'bg-rose-400',

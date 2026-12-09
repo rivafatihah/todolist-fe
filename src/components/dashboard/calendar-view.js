@@ -16,6 +16,13 @@ import {
   startOfMonth,
   todayKey,
 } from '@/lib/calendar';
+import {
+  STATUS_LIST,
+  STATUS_META,
+  TODO_STATUS,
+  countTodosByStatus,
+  getTodoStatus,
+} from '@/lib/todo-status';
 import EmptyState from './empty-state';
 import QuickAdd from './quick-add';
 import TaskItem from './task-item';
@@ -64,7 +71,7 @@ export default function CalendarView() {
   }, [todos, schedule]);
 
   const selectedTodos = tasksByDate[selectedKey] || [];
-  const selectedDone = selectedTodos.filter((todo) => Boolean(todo.is_done)).length;
+  const selectedCounts = countTodosByStatus(selectedTodos);
   const localScheduleCount = todos.filter((todo) => Boolean(schedule?.[todo.id])).length;
 
   function jumpToToday() {
@@ -173,6 +180,7 @@ export default function CalendarView() {
           <div className="mt-1 grid grid-cols-7 gap-1">
             {matrix.map((cell) => {
               const items = tasksByDate[cell.key] || [];
+              const statusCounts = countTodosByStatus(items);
               const selected = selectedKey === cell.key;
               const today = isTodayKey(cell.key);
 
@@ -182,7 +190,11 @@ export default function CalendarView() {
                   type="button"
                   onClick={() => selectDay(cell)}
                   aria-pressed={selected}
-                  aria-label={`${formatFullDate(cell.key)}, ${items.length} tugas`}
+                  aria-label={
+                    items.length > 0
+                      ? `${formatFullDate(cell.key)}, ${items.length} tugas: ${statusCounts[TODO_STATUS.SEDANG]} sedang, ${statusCounts[TODO_STATUS.BELUM]} belum, ${statusCounts[TODO_STATUS.SELESAI]} selesai`
+                      : `${formatFullDate(cell.key)}, tidak ada tugas`
+                  }
                   className={`group relative flex min-h-[58px] flex-col rounded-lg border p-1.5 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 sm:min-h-[84px] sm:p-2 ${
                     selected
                       ? 'border-ink bg-ink text-cream shadow-[0_14px_30px_-24px_rgba(43,36,51,0.8)]'
@@ -217,20 +229,28 @@ export default function CalendarView() {
                   </span>
 
                   <span className="mt-1 hidden min-w-0 flex-1 flex-col gap-0.5 sm:flex">
-                    {items.slice(0, 2).map((todo) => (
-                      <span
-                        key={todo.id}
-                        className={`truncate text-[9px] leading-tight ${
-                          selected
-                            ? 'text-cream/70'
-                            : Boolean(todo.is_done)
-                              ? 'text-ink-faint line-through'
-                              : 'text-ink-soft'
-                        }`}
-                      >
-                        {todo.judul}
-                      </span>
-                    ))}
+                    {items.slice(0, 2).map((todo) => {
+                      const status = getTodoStatus(todo);
+                      const meta = STATUS_META[status];
+
+                      return (
+                        <span key={todo.id} className="flex min-w-0 items-center gap-1">
+                          <span
+                            aria-hidden="true"
+                            className={`h-1 w-1 shrink-0 rounded-full ${
+                              selected ? meta.selectedDotClass : meta.dotClass
+                            }`}
+                          />
+                          <span
+                            className={`truncate text-[9px] leading-tight ${
+                              selected ? meta.selectedTitleClass : meta.titleClass
+                            }`}
+                          >
+                            {todo.judul}
+                          </span>
+                        </span>
+                      );
+                    })}
                     {items.length > 2 && (
                       <span className={`text-[8px] ${selected ? 'text-cream/50' : 'text-ink-faint'}`}>
                         +{items.length - 2} lagi
@@ -239,23 +259,43 @@ export default function CalendarView() {
                   </span>
 
                   <span className="mt-auto flex gap-0.5 pt-1 sm:hidden">
-                    {items.slice(0, 3).map((todo) => (
-                      <span
-                        key={todo.id}
-                        className={`h-1 w-1 rounded-full ${
-                          selected ? 'bg-mint-300' : Boolean(todo.is_done) ? 'bg-lilac-200' : 'bg-lilac-400'
-                        }`}
-                      />
-                    ))}
+                    {items.slice(0, 3).map((todo) => {
+                      const meta = STATUS_META[getTodoStatus(todo)];
+
+                      return (
+                        <span
+                          key={todo.id}
+                          className={`h-1 w-1 rounded-full ${
+                            selected ? meta.selectedDotClass : meta.dotClass
+                          }`}
+                        />
+                      );
+                    })}
                   </span>
                 </button>
               );
             })}
           </div>
 
-          <div className="mt-4 flex flex-col gap-2 border-t border-line pt-3 text-[10px] text-ink-faint sm:flex-row sm:items-center sm:justify-between">
-            <p>Klik tanggal untuk melihat dan menambah tugas.</p>
-            <p>{loading ? 'Memuat tugas...' : 'Tanggal dan jam disimpan di perangkat ini.'}</p>
+          <div className="mt-4 flex flex-col gap-2 border-t border-line pt-3 text-[10px] text-ink-faint">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="text-[9px] font-semibold uppercase tracking-[0.14em]">
+                Status
+              </span>
+              {STATUS_LIST.map((status) => (
+                <span key={status} className="inline-flex items-center gap-1.5">
+                  <span
+                    aria-hidden="true"
+                    className={`h-1.5 w-1.5 rounded-full ${STATUS_META[status].dotClass}`}
+                  />
+                  {STATUS_META[status].shortLabel}
+                </span>
+              ))}
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <p>Klik tanggal untuk melihat dan menambah tugas.</p>
+              <p>{loading ? 'Memuat tugas...' : 'Tanggal dan jam disimpan di perangkat ini.'}</p>
+            </div>
           </div>
         </section>
 
@@ -283,11 +323,22 @@ export default function CalendarView() {
               <h3 className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-faint">
                 Tugas pada hari ini
               </h3>
-              {selectedDone > 0 && (
-                <span className="text-[10px] font-medium text-mint-700">
-                  {selectedDone} selesai
+            </div>
+
+            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+              {STATUS_LIST.map((status) => (
+                <span
+                  key={status}
+                  className="inline-flex items-center gap-1 text-[10px] font-medium text-ink-soft"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`h-1.5 w-1.5 rounded-full ${STATUS_META[status].dotClass}`}
+                  />
+                  <span className="tabular-nums">{selectedCounts[status]}</span>
+                  {STATUS_META[status].shortLabel.toLowerCase()}
                 </span>
-              )}
+              ))}
             </div>
 
             {selectedTodos.length === 0 ? (
@@ -306,7 +357,7 @@ export default function CalendarView() {
                     todo={todo}
                     index={index}
                     compact
-                    archive={Boolean(todo.is_done)}
+                    archive={getTodoStatus(todo) === TODO_STATUS.SELESAI}
                   />
                 ))}
               </ul>

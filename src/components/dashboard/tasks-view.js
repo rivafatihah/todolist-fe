@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { getTodoSchedule, getTodoStartKey } from '@/lib/calendar';
+import { TODO_STATUS, getTodoStatus } from '@/lib/todo-status';
 import EmptyState from './empty-state';
 import QuickAdd from './quick-add';
 import TaskItem from './task-item';
@@ -10,8 +11,9 @@ import { useDashboard } from './dashboard-provider';
 
 const filters = [
   { id: 'all', label: 'Semua' },
-  { id: 'active', label: 'Aktif' },
-  { id: 'done', label: 'Selesai' },
+  { id: 'belum', label: 'Belum' },
+  { id: 'sedang', label: 'Sedang' },
+  { id: 'selesai', label: 'Selesai' },
 ];
 
 function sortKey(todo, schedule) {
@@ -32,25 +34,30 @@ function sortTodos(list, sort, schedule) {
   });
 }
 
-function SectionHeader({ eyebrow, title, count, tone = 'lilac' }) {
+function SectionHeader({ eyebrow, title, count, tone = 'neutral' }) {
+  const accent =
+    tone === 'mint'
+      ? 'text-mint-700'
+      : tone === 'lilac'
+        ? 'text-lilac-600'
+        : 'text-ink-faint';
+  const badge =
+    tone === 'mint'
+      ? 'border-mint-200 bg-mint-50 text-mint-700'
+      : tone === 'lilac'
+        ? 'border-lilac-200 bg-lilac-50 text-lilac-600'
+        : 'border-line bg-paper text-ink-soft';
+
   return (
     <div className="flex items-end justify-between gap-4 border-b border-line pb-4">
       <div>
-        <p
-          className={`text-[9px] font-semibold uppercase tracking-[0.18em] ${
-            tone === 'mint' ? 'text-mint-700' : 'text-lilac-600'
-          }`}
-        >
+        <p className={`text-[9px] font-semibold uppercase tracking-[0.18em] ${accent}`}>
           {eyebrow}
         </p>
         <h2 className="mt-1 font-display text-xl text-ink sm:text-2xl">{title}</h2>
       </div>
       <span
-        className={`inline-flex h-8 min-w-8 items-center justify-center rounded-full border px-2.5 text-xs font-semibold tabular-nums ${
-          tone === 'mint'
-            ? 'border-mint-200 bg-mint-50 text-mint-700'
-            : 'border-line bg-paper text-ink-soft'
-        }`}
+        className={`inline-flex h-8 min-w-8 items-center justify-center rounded-full border px-2.5 text-xs font-semibold tabular-nums ${badge}`}
       >
         {count}
       </span>
@@ -89,23 +96,41 @@ export default function TasksView() {
     );
   }, [todos, query]);
 
-  const active = useMemo(
-    () => sortTodos(filtered.filter((todo) => !Boolean(todo.is_done)), sort, schedule),
-    [filtered, sort, schedule]
-  );
-  const done = useMemo(
-    () => sortTodos(filtered.filter((todo) => Boolean(todo.is_done)), sort, schedule),
-    [filtered, sort, schedule]
-  );
+  const grouped = useMemo(() => {
+    const belum = [];
+    const sedang = [];
+    const selesai = [];
+
+    for (const todo of filtered) {
+      const status = getTodoStatus(todo);
+
+      if (status === TODO_STATUS.SEDANG) {
+        sedang.push(todo);
+      } else if (status === TODO_STATUS.SELESAI) {
+        selesai.push(todo);
+      } else {
+        belum.push(todo);
+      }
+    }
+
+    return {
+      belum: sortTodos(belum, sort, schedule),
+      sedang: sortTodos(sedang, sort, schedule),
+      selesai: sortTodos(selesai, sort, schedule),
+    };
+  }, [filtered, sort, schedule]);
 
   const counts = {
     all: filtered.length,
-    active: active.length,
-    done: done.length,
+    belum: grouped.belum.length,
+    sedang: grouped.sedang.length,
+    selesai: grouped.selesai.length,
   };
 
-  const showActive = filter === 'all' || filter === 'active';
-  const showDone = filter === 'all' || filter === 'done';
+  const showAll = filter === 'all';
+  const showBelum = showAll || filter === 'belum';
+  const showSedang = showAll || filter === 'sedang';
+  const showSelesai = showAll || filter === 'selesai';
   const hasResults = filtered.length > 0;
 
   return (
@@ -122,7 +147,7 @@ export default function TasksView() {
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-soft">
             {stats.total === 0
               ? 'Mulai dari satu baris. Kiroku akan menyimpannya sampai kamu siap mencentang.'
-              : `${stats.activeCount} tugas aktif, ${stats.doneCount} sudah selesai. Cari, atur tanggal dan jam, lalu kerjakan satu per satu.`}
+              : `${stats.inProgressCount} sedang dikerjakan, ${stats.notStartedCount} menunggu, ${stats.doneCount} selesai. Cari, atur tanggal dan jam, lalu kerjakan satu per satu.`}
           </p>
         </div>
 
@@ -225,56 +250,106 @@ export default function TasksView() {
       ) : !hasResults ? (
         <div className="mt-6">
           <EmptyState
-            title={query ? 'Tidak ada yang cocok.' : filter === 'done' ? 'Belum ada yang selesai.' : 'Tidak ada tugas.'}
+            title={query ? 'Tidak ada yang cocok.' : 'Tidak ada tugas.'}
             body={
               query
                 ? 'Coba kata kunci lain, atau hapus pencarian untuk melihat semua tugas.'
-                : filter === 'done'
-                  ? 'Tandai tugas yang sudah beres, nanti arsipnya terkumpul di sini.'
-                  : 'Tulis satu tugas di atas. Nanti bisa diatur tanggal dan jamnya lewat kalender.'
+                : 'Tulis satu tugas di atas. Nanti bisa diatur tanggal dan jamnya lewat kalender.'
             }
-            done={filter === 'done'}
           />
         </div>
       ) : (
         <div
           className={`mt-6 grid gap-5 ${
-            showActive && showDone ? 'lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:items-start' : ''
+            showAll ? 'lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:items-start' : ''
           }`}
         >
-          {showActive && (
-            <section className={showDone ? '' : 'rounded-[22px] border border-line bg-paper p-5'}>
-              <SectionHeader
-                eyebrow="Fokus sekarang"
-                title="Belum selesai"
-                count={active.length}
-              />
-              {active.length === 0 ? (
-                <div className="mt-4">
-                  <EmptyState
-                    compact
-                    title={query ? 'Tidak ada hasil di daftar aktif.' : 'Tidak ada yang menunggu.'}
-                    body={query ? 'Coba cari di bagian selesai.' : 'Semua sudah beres, atau belum ada tugas baru.'}
+          {(showSedang || showBelum) && (
+            <div className={showAll ? 'space-y-5' : ''}>
+              {showSedang && (
+                <section className="rounded-[22px] border border-line bg-paper p-5">
+                  <SectionHeader
+                    eyebrow="Fokus sekarang"
+                    title="Sedang dikerjakan"
+                    count={grouped.sedang.length}
+                    tone="lilac"
                   />
-                </div>
-              ) : (
-                <ul className="mt-1">
-                  {active.map((todo, index) => (
-                    <TaskItem key={todo.id} todo={todo} index={index} />
-                  ))}
-                </ul>
+                  {grouped.sedang.length === 0 ? (
+                    <div className="mt-4">
+                      <EmptyState
+                        compact
+                        title={
+                          query
+                            ? 'Tidak ada hasil yang sedang dikerjakan.'
+                            : 'Belum ada yang sedang dikerjakan.'
+                        }
+                        body={
+                          query
+                            ? 'Coba cari di bagian lain.'
+                            : 'Tekan Mulai pada tugas yang mau kamu kerjakan sekarang.'
+                        }
+                      />
+                    </div>
+                  ) : (
+                    <ul className="mt-1">
+                      {grouped.sedang.map((todo, index) => (
+                        <TaskItem key={todo.id} todo={todo} index={index} />
+                      ))}
+                    </ul>
+                  )}
+                </section>
               )}
-            </section>
+
+              {showBelum && (
+                <section className="rounded-[22px] border border-line bg-paper p-5">
+                  <SectionHeader
+                    eyebrow="Antrean"
+                    title="Belum dikerjakan"
+                    count={grouped.belum.length}
+                  />
+                  {grouped.belum.length === 0 ? (
+                    <div className="mt-4">
+                      <EmptyState
+                        compact
+                        title={
+                          query
+                            ? 'Tidak ada hasil di antrean.'
+                            : 'Tidak ada yang menunggu.'
+                        }
+                        body={
+                          query
+                            ? 'Coba cari di bagian lain.'
+                            : 'Tambah tugas baru, atau tekan Tunda pada tugas yang sedang berjalan.'
+                        }
+                      />
+                    </div>
+                  ) : (
+                    <ul className="mt-1">
+                      {grouped.belum.map((todo, index) => (
+                        <TaskItem key={todo.id} todo={todo} index={index} />
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              )}
+            </div>
           )}
 
-          {showDone && (
+          {showSelesai && (
             <section
               className={`${
-                showActive ? 'rounded-[22px] border border-line bg-lilac-50/70 p-5' : 'rounded-[22px] border border-line bg-paper p-5'
-              } ${showActive ? 'lg:sticky lg:top-28' : ''}`}
+                showAll
+                  ? 'rounded-[22px] border border-line bg-lilac-50/70 p-5 lg:sticky lg:top-28'
+                  : 'rounded-[22px] border border-line bg-paper p-5'
+              }`}
             >
-              <SectionHeader eyebrow="Arsip" title="Selesai" count={done.length} tone="mint" />
-              {done.length === 0 ? (
+              <SectionHeader
+                eyebrow="Arsip"
+                title="Selesai"
+                count={grouped.selesai.length}
+                tone="mint"
+              />
+              {grouped.selesai.length === 0 ? (
                 <div className="mt-4">
                   <EmptyState
                     compact
@@ -285,7 +360,7 @@ export default function TasksView() {
                 </div>
               ) : (
                 <ul className="mt-1">
-                  {done.map((todo, index) => (
+                  {grouped.selesai.map((todo, index) => (
                     <TaskItem key={todo.id} todo={todo} index={index} archive />
                   ))}
                 </ul>

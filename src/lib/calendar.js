@@ -1,3 +1,5 @@
+import { TODO_STATUS, getTodoStatus } from './todo-status';
+
 export const WEEKDAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
 const monthFormatter = new Intl.DateTimeFormat('id-ID', {
@@ -167,7 +169,7 @@ export function getTodoEndAt(todo, schedule) {
 }
 
 export function isTodoOverdue(todo, schedule, now = new Date()) {
-  if (!todo || Boolean(todo.is_done)) return false;
+  if (!todo || getTodoStatus(todo) === TODO_STATUS.SELESAI) return false;
   if (!getTodoSchedule(todo, schedule)) return false;
 
   const end = getTodoEndAt(todo, schedule);

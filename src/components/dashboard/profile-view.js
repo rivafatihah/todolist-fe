@@ -4,7 +4,9 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { apiRequest } from '@/lib/api';
+import { clearLocalUserData } from '@/lib/local-store';
 import { clearSession } from '@/lib/session';
+import DeleteAccountDialog from './delete-account-dialog';
 import { useDashboard } from './dashboard-provider';
 
 export default function ProfileView() {
@@ -24,6 +26,8 @@ export default function ProfileView() {
   const [name, setName] = useState(displayName);
   const [saved, setSaved] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   const trimmed = name.trim();
   const changed = trimmed !== displayName;
@@ -40,22 +44,31 @@ export default function ProfileView() {
   async function handleDeleteAccount() {
     if (deleting) return;
 
-    const confirmed = window.confirm(
-      'Yakin ingin menghapus akun ini secara permanen? Semua data tugas di server juga akan ikut terhapus.'
-    );
-    if (!confirmed) return;
-
     setDeleting(true);
+    setDeleteError('');
+
     try {
       await apiRequest('/api/auth/me', {
         method: 'DELETE',
         token,
       });
-      clearSession();
-      router.replace('/login');
+
+      clearLocalUserData(user);
+      notify('Akun berhasil dihapus. Sampai jumpa.', 'success', {
+        force: true,
+        duration: 3200,
+      });
+      setDeleteOpen(false);
+
+      window.setTimeout(() => {
+        clearSession();
+        router.replace('/login');
+      }, 1500);
     } catch (err) {
+      const message = err?.message || 'Gagal menghapus akun.';
       setDeleting(false);
-      notify(err?.message || 'Gagal menghapus akun.', 'error');
+      setDeleteError(message);
+      notify(message, 'error');
     }
   }
 
@@ -91,8 +104,11 @@ export default function ProfileView() {
           <button
             type="button"
             disabled={deleting}
-            onClick={handleDeleteAccount}
-            aria-label="Hapus akun permanen"
+            onClick={() => {
+              setDeleteError('');
+              setDeleteOpen(true);
+            }}
+            aria-label="Buka dialog hapus akun"
             title="Hapus akun permanen"
             className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-rose-200 bg-rose-50/70 text-rose-600 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
           >
@@ -226,6 +242,31 @@ export default function ProfileView() {
             </Link>
           </section>
 
+          <section className="rounded-[24px] border border-rose-200 bg-rose-50/50 p-5">
+            <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-rose-600">
+              Zona berbahaya
+            </p>
+            <h2 className="mt-1 font-display text-xl text-ink">Hapus akun</h2>
+            <p className="mt-3 text-xs leading-relaxed text-ink-soft">
+              Akun dan seluruh tugas di server akan dihapus permanen. Jadwal serta nama
+              tampilan pada perangkat ini juga dibersihkan.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setDeleteError('');
+                setDeleteOpen(true);
+              }}
+              disabled={deleting}
+              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-rose-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-rose-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 focus-visible:ring-offset-2 focus-visible:ring-offset-rose-50 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+            >
+              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden="true">
+                <path d="M3.5 4.5h9M6 4.5V3.5c0-.55.45-1 1-1h2c.55 0 1 .45 1 1v1M5 4.5l.5 8.1c0 .5.4.9.9.9h3.2c.5 0 .9-.4.9-.9l.5-8.1M6.8 7v4M9.2 7v4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              {deleting ? 'Menghapus akun...' : 'Hapus akun permanen'}
+            </button>
+          </section>
+
           {profileName && (
             <p className="px-1 text-[10px] leading-relaxed text-ink-faint">
               Nama tampilan lokal aktif: {profileName}
@@ -233,6 +274,19 @@ export default function ProfileView() {
           )}
         </div>
       </div>
+
+      <DeleteAccountDialog
+        open={deleteOpen}
+        email={user?.email || ''}
+        deleting={deleting}
+        error={deleteError}
+        onConfirm={handleDeleteAccount}
+        onCancel={() => {
+          if (deleting) return;
+          setDeleteOpen(false);
+          setDeleteError('');
+        }}
+      />
     </>
   );
 }

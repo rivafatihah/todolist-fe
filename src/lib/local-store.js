@@ -94,6 +94,20 @@ export function readOverdueAcks(user) {
   }
 }
 
+export function clearLocalUserData(user) {
+  if (typeof window === 'undefined' || !user) return;
+
+  const key = getUserStoreKey(user);
+
+  try {
+    window.localStorage.removeItem(`${SCHEDULE_PREFIX}${key}`);
+    window.localStorage.removeItem(`${PROFILE_PREFIX}${key}`);
+    window.localStorage.removeItem(`${OVERDUE_PREFIX}${key}`);
+  } catch {
+    return;
+  }
+}
+
 export function persistOverdueAcks(user, acks) {
   if (typeof window === 'undefined' || !user) return;
 

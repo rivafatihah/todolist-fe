@@ -1,14 +1,42 @@
-export default function StatusDonut({ done = 0, active = 0 }) {
-  const total = done + active;
+import { STATUS_META, TODO_STATUS } from '@/lib/todo-status';
+
+const SEGMENT_ORDER = [TODO_STATUS.SELESAI, TODO_STATUS.SEDANG, TODO_STATUS.BELUM];
+const LEGEND_ORDER = [TODO_STATUS.BELUM, TODO_STATUS.SEDANG, TODO_STATUS.SELESAI];
+
+export default function StatusDonut({ notStarted = 0, inProgress = 0, done = 0 }) {
+  const total = done + inProgress + notStarted;
   const percent = total > 0 ? Math.round((done / total) * 100) : 0;
   const radius = 52;
   const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (percent / 100) * circumference;
+
+  const counts = {
+    [TODO_STATUS.BELUM]: notStarted,
+    [TODO_STATUS.SEDANG]: inProgress,
+    [TODO_STATUS.SELESAI]: done,
+  };
+
+  const rawSegments = SEGMENT_ORDER.map((status) => ({
+    status,
+    value: counts[status],
+  }));
+  const segments = rawSegments
+    .map((segment, index) => {
+      const before = rawSegments
+        .slice(0, index)
+        .reduce((sum, item) => sum + item.value, 0);
+
+      return {
+        ...segment,
+        rotation: total > 0 ? (before / total) * 360 : 0,
+        length: total > 0 ? (segment.value / total) * circumference : 0,
+      };
+    })
+    .filter((segment) => segment.value > 0);
 
   return (
     <div
       role="img"
-      aria-label={`Status tugas: ${done} selesai, ${active} aktif, ${percent} persen selesai.`}
+      aria-label={`Status tugas: ${done} selesai, ${inProgress} sedang, ${notStarted} belum, ${percent} persen selesai.`}
     >
       <div className="relative mx-auto mt-4 h-[152px] w-[152px]">
         <svg viewBox="0 0 128 128" className="h-full w-full -rotate-90" aria-hidden="true">
@@ -20,18 +48,26 @@ export default function StatusDonut({ done = 0, active = 0 }) {
             stroke="var(--color-lilac-100)"
             strokeWidth="10"
           />
-          <circle
-            cx="64"
-            cy="64"
-            r={radius}
-            fill="none"
-            stroke="var(--color-mint-500)"
-            strokeWidth="10"
-            strokeLinecap="round"
-            strokeDasharray={circumference}
-            strokeDashoffset={offset}
-            className="donut-value"
-          />
+          {segments.map((segment) => (
+            <circle
+              key={segment.status}
+              cx="64"
+              cy="64"
+              r={radius}
+              fill="none"
+              stroke={
+                segment.status === TODO_STATUS.SELESAI
+                  ? 'var(--color-mint-500)'
+                  : segment.status === TODO_STATUS.SEDANG
+                    ? 'var(--color-lilac-400)'
+                    : 'var(--color-lilac-200)'
+              }
+              strokeWidth="10"
+              strokeDasharray={`${Math.max(segment.length - 2.5, 1)} ${circumference}`}
+              transform={`rotate(${segment.rotation} 64 64)`}
+              className="transition-[stroke-dasharray] duration-700 ease-out"
+            />
+          ))}
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span className="font-display text-[2.6rem] leading-none tracking-[-0.04em] text-ink">
@@ -44,15 +80,21 @@ export default function StatusDonut({ done = 0, active = 0 }) {
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-2 gap-2 border-t border-line pt-4 text-center">
-        <div>
-          <span className="block font-display text-xl text-ink">{done}</span>
-          <span className="text-[10px] font-medium text-ink-faint">Selesai</span>
-        </div>
-        <div className="border-l border-line">
-          <span className="block font-display text-xl text-ink">{active}</span>
-          <span className="text-[10px] font-medium text-ink-faint">Aktif</span>
-        </div>
+      <div className="mt-5 grid grid-cols-3 divide-x divide-line border-t border-line pt-4 text-center">
+        {LEGEND_ORDER.map((status) => (
+          <div key={status} className="px-1">
+            <span className="flex items-center justify-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className={`h-1.5 w-1.5 rounded-full ${STATUS_META[status].dotClass}`}
+              />
+              <span className="font-display text-xl text-ink">{counts[status]}</span>
+            </span>
+            <span className="mt-0.5 block text-[9px] font-medium text-ink-faint">
+              {STATUS_META[status].shortLabel}
+            </span>
+          </div>
+        ))}
       </div>
     </div>
   );

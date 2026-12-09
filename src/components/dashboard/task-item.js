@@ -13,6 +13,7 @@ import {
   isTodoSchedulePastEnd,
   todayKey,
 } from '@/lib/calendar';
+import { STATUS_META, TODO_STATUS, getTodoStatus } from '@/lib/todo-status';
 import ConfirmDialog from './confirm-dialog';
 import { useDashboard } from './dashboard-provider';
 
@@ -34,6 +35,20 @@ function badgeTone(tone) {
   return 'border-line bg-cream/70 text-ink-faint';
 }
 
+function StatusChip({ status }) {
+  const meta = STATUS_META[status];
+
+  return (
+    <span
+      title={`Status: ${meta.label.toLowerCase()}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium ${meta.chipClass}`}
+    >
+      <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`} />
+      {meta.shortLabel}
+    </span>
+  );
+}
+
 function DateBadge({ todo, schedule, done }) {
   const entry = getTodoSchedule(todo, schedule);
 
@@ -42,7 +57,7 @@ function DateBadge({ todo, schedule, done }) {
     if (!createdKey) return null;
 
     return (
-      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         <span
           title="Mengikuti tanggal tugas dibuat"
           className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium ${badgeTone('default')}`}
@@ -60,7 +75,7 @@ function DateBadge({ todo, schedule, done }) {
   const today = isTodoOnDate(todo, schedule, todayKey());
 
   return (
-    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-1.5">
       <span
         title="Tanggal dan jam mulai diatur di perangkat ini"
         className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium ${badgeTone(today ? 'mint' : 'default')}`}
@@ -86,7 +101,8 @@ export default function TaskItem({
   compact = false,
   showActions = true,
 }) {
-  const { pendingIds, schedule, toggleTodo, updateTodo, deleteTodo } = useDashboard();
+  const { pendingIds, schedule, toggleTodo, setTodoStatus, updateTodo, deleteTodo } =
+    useDashboard();
   const [editing, setEditing] = useState(false);
   const [editJudul, setEditJudul] = useState('');
   const [editDeskripsi, setEditDeskripsi] = useState('');
@@ -98,7 +114,9 @@ export default function TaskItem({
   const [confirm, setConfirm] = useState(null);
 
   const isPending = pendingIds.includes(todo.id);
-  const done = Boolean(todo.is_done);
+  const status = getTodoStatus(todo);
+  const done = status === TODO_STATUS.SELESAI;
+  const inProgress = status === TODO_STATUS.SEDANG;
   const scheduled = Boolean(getTodoSchedule(todo, schedule));
   const uncheckLocked = done && isTodoSchedulePastEnd(todo, schedule);
 
@@ -411,7 +429,36 @@ export default function TaskItem({
                 {todo.deskripsi}
               </p>
             )}
-            <DateBadge todo={todo} schedule={schedule} done={done} />
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              <DateBadge todo={todo} schedule={schedule} done={done} />
+              <StatusChip status={status} />
+              {!done && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isPending) return;
+                    setTodoStatus(
+                      todo,
+                      inProgress ? TODO_STATUS.BELUM : TODO_STATUS.SEDANG
+                    );
+                  }}
+                  disabled={isPending}
+                  title={
+                    inProgress
+                      ? 'Tandai belum dikerjakan'
+                      : 'Tandai sedang dikerjakan'
+                  }
+                  aria-label={
+                    inProgress
+                      ? `Tandai "${todo.judul}" belum dikerjakan`
+                      : `Mulai mengerjakan "${todo.judul}"`
+                  }
+                  className="rounded-full border border-lilac-200 bg-lilac-50/60 px-2 py-0.5 text-[10px] font-semibold text-lilac-600 transition hover:border-lilac-300 hover:bg-lilac-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {inProgress ? 'Tunda' : 'Mulai'}
+                </button>
+              )}
+            </div>
           </div>
 
           {showActions && (

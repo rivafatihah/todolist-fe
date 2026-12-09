@@ -14,6 +14,7 @@ import {
   isTodoOnDate,
   todayKey,
 } from '@/lib/calendar';
+import { STATUS_RANK, TODO_STATUS, getTodoStatus } from '@/lib/todo-status';
 import ActivityChart from './activity-chart';
 import EmptyState from './empty-state';
 import QuickAdd from './quick-add';
@@ -49,8 +50,9 @@ export default function OverviewView() {
       todos
         .filter((todo) => isTodoOnDate(todo, schedule, today))
         .sort((left, right) => {
-          const doneDiff = Number(Boolean(left.is_done)) - Number(Boolean(right.is_done));
-          if (doneDiff !== 0) return doneDiff;
+          const statusDiff =
+            STATUS_RANK[getTodoStatus(left)] - STATUS_RANK[getTodoStatus(right)];
+          if (statusDiff !== 0) return statusDiff;
 
           const leftStart = getTodoStartAt(left, schedule)?.getTime() ?? Number.POSITIVE_INFINITY;
           const rightStart = getTodoStartAt(right, schedule)?.getTime() ?? Number.POSITIVE_INFINITY;
@@ -84,7 +86,7 @@ export default function OverviewView() {
       ? 'Daftarnya masih kosong. Itu juga boleh.'
       : stats.activeCount === 0
         ? 'Semua sudah beres. Waktunya rehat.'
-        : `${stats.activeCount} tugas menunggu, ${stats.doneCount} sudah beres.`;
+        : `${stats.inProgressCount} sedang dikerjakan, ${stats.notStartedCount} menunggu, ${stats.doneCount} selesai.`;
 
   return (
     <>
@@ -127,6 +129,17 @@ export default function OverviewView() {
             </div>
             <p className="mt-2 text-[11px] text-cream/50">
               {stats.doneCount} dari {stats.total} tugas selesai
+              {stats.overdue.length > 0 && (
+                <>
+                  {' · '}
+                  <Link
+                    href="/dashboard/tugas"
+                    className="font-semibold text-rose-300 underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
+                  >
+                    {stats.overdue.length} lewat jadwal
+                  </Link>
+                </>
+              )}
             </p>
           </div>
         </div>
@@ -143,9 +156,27 @@ export default function OverviewView() {
           meta={loading ? 'Memuat data' : stats.total === 0 ? 'Belum ada catatan' : 'Tercatat di akunmu'}
         />
         <StatCard
-          label="Masih aktif"
-          value={loading ? '—' : stats.activeCount}
-          meta={loading ? 'Memuat data' : stats.activeCount === 0 ? 'Tidak ada antrean' : 'Menunggu dibereskan'}
+          label="Belum"
+          value={loading ? '—' : stats.notStartedCount}
+          meta={
+            loading
+              ? 'Memuat data'
+              : stats.notStartedCount === 0
+                ? 'Tidak ada antrean'
+                : 'Menunggu digarap'
+          }
+          tone="neutral"
+        />
+        <StatCard
+          label="Sedang"
+          value={loading ? '—' : stats.inProgressCount}
+          meta={
+            loading
+              ? 'Memuat data'
+              : stats.inProgressCount === 0
+                ? 'Belum ada yang berjalan'
+                : 'Sedang kamu kerjakan'
+          }
           tone="lilac"
         />
         <StatCard
@@ -153,12 +184,6 @@ export default function OverviewView() {
           value={loading ? '—' : stats.doneCount}
           meta={loading ? 'Memuat data' : `${stats.progress}% dari semua tugas`}
           tone="mint"
-        />
-        <StatCard
-          label="Lewat jadwal"
-          value={loading ? '—' : stats.overdue.length}
-          meta={loading ? 'Memuat data' : stats.overdue.length === 0 ? 'Tidak ada yang lewat' : 'Dari jadwal lokal'}
-          tone="rose"
         />
       </section>
 
@@ -221,7 +246,7 @@ export default function OverviewView() {
                     todo={todo}
                     index={index}
                     compact
-                    archive={Boolean(todo.is_done)}
+                    archive={getTodoStatus(todo) === TODO_STATUS.SELESAI}
                   />
                 ))}
               </ul>
@@ -235,7 +260,11 @@ export default function OverviewView() {
               Distribusi
             </p>
             <h2 className="mt-1 font-display text-xl text-ink">Status tugas</h2>
-            <StatusDonut done={stats.doneCount} active={stats.activeCount} />
+            <StatusDonut
+              notStarted={stats.notStartedCount}
+              inProgress={stats.inProgressCount}
+              done={stats.doneCount}
+            />
           </section>
 
           <section className="rounded-[22px] border border-line bg-lilac-50/70 p-5">

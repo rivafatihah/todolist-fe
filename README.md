@@ -36,7 +36,8 @@ src/
     api.js             # wrapper fetch + ApiError
     session.js         # penyimpanan sesi + hook useSession
     calendar.js        # util tanggal & kalender
-    local-store.js     # jadwal, nama tampilan, dan status popup overdue di localStorage
+    todo-status.js     # konstanta, label, warna, dan helper status tugas
+    local-store.js     # jadwal, nama tampilan, ack overdue, pembersihan data lokal
 ```
 
 ## Halaman
@@ -47,9 +48,9 @@ src/
 | `/login`            | Masuk ke akun                                   |
 | `/register`         | Registrasi akun baru                            |
 | `/dashboard`        | Ringkasan: KPI, grafik aktivitas, jadwal hari ini |
-| `/dashboard/tugas`  | Daftar tugas: tambah, cari, filter, edit tanggal/jam, hapus |
+| `/dashboard/tugas`  | Daftar tugas: tambah, cari, filter status, edit tanggal/jam, hapus |
 | `/dashboard/kalender` | Kalender bulanan dan tugas per tanggal/jam   |
-| `/dashboard/profil` | Nama tampilan lokal, statistik, ikon hapus demo, keluar akun |
+| `/dashboard/profil` | Nama tampilan lokal, statistik, hapus akun, keluar akun |
 
 ## Prasyarat
 
@@ -121,6 +122,7 @@ Buka `http://localhost:3001`. Landing page ada di `/`, aplikasi to-do di `/dashb
 | ------ | -------------------- | ----------------------- |
 | POST   | `/api/auth/register` | Registrasi akun         |
 | POST   | `/api/auth/login`    | Login dan ambil token   |
+| DELETE | `/api/auth/me`       | Hapus akun dan semua tugas |
 | GET    | `/api/todos`         | Ambil semua todo user   |
 | POST   | `/api/todos`         | Tambah todo             |
 | PUT    | `/api/todos/:id`     | Update todo / status    |
@@ -134,10 +136,11 @@ Buka `http://localhost:3001`. Landing page ada di `/`, aplikasi to-do di `/dashb
 - Login dan register punya tombol mata untuk menampilkan/menyembunyikan password.
 - Respons `401`/`403` otomatis menghapus sesi dan mengarahkan ke halaman login.
 - **Jadwal** (`kiroku:schedule:<userId>`) berisi tanggal mulai, jam mulai, tanggal selesai, dan jam selesai; disimpan di `localStorage`, per akun dan per perangkat. Data lama berbentuk satu tanggal otomatis dimigrasikan saat dibaca. **Nama tampilan** (`kiroku:profile:<userId>`) juga disimpan lokal. Keduanya belum tersinkron antar-perangkat karena backend belum menyediakan kolom jadwal atau endpoint profil.
-- Tugas dengan rentang tanggal tampil di setiap tanggal dalam rentang pada Kalender dan Ringkasan. Tugas yang melewati waktu selesai dan belum dicentang memunculkan popup + toast sekali per hari per tugas; status “sudah dilihat” disimpan di `kiroku:overdue:<userId>`.
-- Uncheck tugas selesai langsung dikembalikan ke daftar aktif dan memunculkan toast **Urungkan** selama ±6 detik. Jika jadwal tugas sudah lewat, checkbox dibekukan dan status selesai tidak bisa dibatalkan. Hapus tugas tetap memakai modal konfirmasi, lalu penghapusan ditunda ±6,5 detik agar bisa diurungkan; reload/logout sebelum batas waktu membatalkan penghapusan dan tugas beserta jadwalnya tetap utuh. Jadwal lokal baru dihapus setelah DELETE berhasil. Hapus jadwal masih memakai modal konfirmasi.
-- Backend belum menyediakan endpoint ubah profil/hapus akun. Email dan password bersifat read-only di halaman profil; ikon hapus akun masih demo dan belum aktif.
-- Grafik aktivitas memakai `created_at`; status selesai memakai `is_done`. Tidak ada grafik waktu penyelesaian karena `completed_at` belum tersedia di backend.
+- Setiap tugas punya status `belum_dikerjakan`, `sedang_dikerjakan`, atau `selesai_dikerjakan`. Tombol **Mulai**/**Tunda** di baris tugas mengubah status secara manual (bukan otomatis), sedangkan checkbox menandai selesai. Ringkasan, Tugas, dan Kalender menampilkan ketiganya (chip, filter, section, donut, dan titik kalender). Data lama tanpa `status` dibaca dari `is_done`.
+- Tugas dengan rentang tanggal tampil di setiap tanggal dalam rentang pada Kalender dan Ringkasan. Tugas yang melewati waktu selesai dan belum selesai memunculkan popup + toast sekali per hari per tugas; status “sudah dilihat” disimpan di `kiroku:overdue:<userId>`.
+- Uncheck tugas selesai mengembalikan status ke **belum dikerjakan** dan memunculkan toast **Urungkan** selama ±6 detik. Jika jadwal tugas sudah lewat, checkbox dibekukan dan status selesai tidak bisa dibatalkan. Hapus tugas tetap memakai modal konfirmasi, lalu penghapusan ditunda ±6,5 detik agar bisa diurungkan; reload/logout sebelum batas waktu membatalkan penghapusan dan tugas beserta jadwalnya tetap utuh. Jadwal lokal baru dihapus setelah DELETE berhasil. Hapus jadwal masih memakai modal konfirmasi.
+- Backend belum menyediakan endpoint ubah profil/password. Email dan password bersifat read-only di halaman profil. Hapus akun tersedia lewat `DELETE /api/auth/me` dengan konfirmasi mengetik **HAPUS**; setelah berhasil, data lokal user (`kiroku:schedule/profile/overdue:<userId>`) ikut dibersihkan dan pengguna diarahkan ke halaman login.
+- Grafik aktivitas memakai `created_at`; status selesai diturunkan dari `is_done`/`status` agar data lama tetap terbaca. Tidak ada grafik waktu penyelesaian karena `completed_at` belum tersedia di backend.
 - Tema landing, auth, dan dashboard memakai token warna di `globals.css` (cream, lilac, mint) dengan font Fraunces + Geist. Animasi memakai CSS dan menghormati `prefers-reduced-motion`.
 - CORS backend saat ini terbuka untuk development.
 - `.env.local` tidak ikut di-commit.
