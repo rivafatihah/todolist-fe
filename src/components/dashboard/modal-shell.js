@@ -1,11 +1,29 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
-export default function ModalShell({ open, onClose, labelledBy, describedBy, children }) {
+export default function ModalShell({
+  open,
+  onClose,
+  labelledBy,
+  describedBy,
+  role = 'alertdialog',
+  panelClassName = 'max-w-md',
+  children,
+}) {
+  const previousFocusRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   useEffect(() => {
     if (!open) return undefined;
+
+    previousFocusRef.current =
+      typeof document === 'undefined' ? null : document.activeElement;
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -13,7 +31,7 @@ export default function ModalShell({ open, onClose, labelledBy, describedBy, chi
     function handleKeyDown(event) {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onClose?.();
+        onCloseRef.current?.();
       }
     }
 
@@ -22,8 +40,12 @@ export default function ModalShell({ open, onClose, labelledBy, describedBy, chi
     return () => {
       document.body.style.overflow = previousOverflow;
       document.removeEventListener('keydown', handleKeyDown);
+
+      if (previousFocusRef.current instanceof HTMLElement) {
+        previousFocusRef.current.focus();
+      }
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open || typeof document === 'undefined') return null;
 
@@ -35,11 +57,11 @@ export default function ModalShell({ open, onClose, labelledBy, describedBy, chi
         className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]"
       />
       <div
-        role="alertdialog"
+        role={role}
         aria-modal="true"
         aria-labelledby={labelledBy}
         aria-describedby={describedBy}
-        className="animate-rise relative z-10 max-h-[calc(100vh-3rem)] w-full max-w-md overflow-y-auto rounded-[24px] border border-line bg-paper shadow-[0_30px_90px_-35px_rgba(43,36,51,0.65)]"
+        className={`animate-rise relative z-10 max-h-[calc(100vh-3rem)] w-full overflow-y-auto rounded-[24px] border border-line bg-paper shadow-[0_30px_90px_-35px_rgba(43,36,51,0.65)] ${panelClassName}`}
       >
         {children}
       </div>

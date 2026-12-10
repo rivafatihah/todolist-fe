@@ -17,6 +17,8 @@ import {
 import { STATUS_META, TODO_STATUS, getTodoStatus } from '@/lib/todo-status';
 import ConfirmDialog from './confirm-dialog';
 import { useDashboard } from './dashboard-provider';
+import TaskDetailDialog from './task-detail-dialog';
+import { useTaskLibrary } from './task-library-provider';
 
 const fieldClass =
   'block w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm text-ink placeholder:text-ink-faint/70 transition focus:border-lilac-400 focus:outline-none focus:ring-2 focus:ring-lilac-200';
@@ -104,7 +106,9 @@ export default function TaskItem({
 }) {
   const { pendingIds, schedule, toggleTodo, setTodoStatus, updateTodo, deleteTodo, notify } =
     useDashboard();
+  const { getTodoCounts } = useTaskLibrary();
   const [editing, setEditing] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(false);
   const [editJudul, setEditJudul] = useState('');
   const [editDeskripsi, setEditDeskripsi] = useState('');
   const [editStartDate, setEditStartDate] = useState('');
@@ -120,6 +124,8 @@ export default function TaskItem({
   const inProgress = status === TODO_STATUS.SEDANG;
   const scheduled = Boolean(getTodoSchedule(todo, schedule));
   const uncheckLocked = done && isTodoSchedulePastEnd(todo, schedule);
+  const libraryCounts = getTodoCounts(todo.id);
+  const libraryTotal = libraryCounts.attachments + libraryCounts.materials;
 
   function startEditing() {
     if (isPending) return;
@@ -439,6 +445,31 @@ export default function TaskItem({
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               <DateBadge todo={todo} schedule={schedule} done={done} />
               <StatusChip status={status} />
+              <button
+                type="button"
+                onClick={() => {
+                  if (isPending) return;
+                  setDetailOpen(true);
+                }}
+                disabled={isPending}
+                title="Materi & lampiran"
+                aria-label={`Buka materi dan lampiran "${todo.judul}"`}
+                className="inline-flex items-center gap-1 rounded-full border border-line bg-paper px-2 py-0.5 text-[10px] font-semibold text-ink-soft transition hover:border-lilac-300 hover:bg-lilac-50 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <svg viewBox="0 0 16 16" className="h-2.5 w-2.5 shrink-0" fill="none" aria-hidden="true">
+                  <path
+                    d="m6.2 8.8 3.4-3.4a2 2 0 1 1 2.8 2.8l-4.6 4.6a3 3 0 0 1-4.2-4.2l4.4-4.4"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <span className="hidden sm:inline">Materi & lampiran</span>
+                {libraryTotal > 0 && (
+                  <span className="tabular-nums text-ink-faint">{libraryTotal}</span>
+                )}
+              </button>
               {!done && (
                 <button
                   type="button"
@@ -505,6 +536,11 @@ export default function TaskItem({
         </>
       )}
 
+      <TaskDetailDialog
+        open={detailOpen}
+        todo={todo}
+        onClose={() => setDetailOpen(false)}
+      />
       <ConfirmDialog
         open={confirm === 'delete'}
         title="Hapus tugas ini?"

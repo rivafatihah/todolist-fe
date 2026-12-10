@@ -2,8 +2,17 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { getScheduleValidationMessage, todayKey } from '@/lib/calendar';
+import {
+  addAttachment,
+  addMaterial,
+  validateMaterialInput,
+} from '@/lib/task-library';
 import { STATUS_LIST, STATUS_META, TODO_STATUS } from '@/lib/todo-status';
 import { useDashboard } from './dashboard-provider';
+import QuickAddLibrary, {
+  releaseDraftAttachments,
+} from './quick-add-library';
+import { useTaskLibrary } from './task-library-provider';
 
 const scheduleFieldClass =
   'border-0 bg-transparent p-0 text-[11px] text-ink-soft focus:outline-none focus:ring-0 disabled:cursor-not-allowed disabled:opacity-50';
@@ -15,6 +24,25 @@ const STATUS_OPTIONS = STATUS_LIST.map((value) => ({
   value,
   label: STATUS_META[value].label,
 }));
+
+function collectDraftMaterials(materials) {
+  const items = [];
+
+  for (const entry of materials) {
+    const judul = entry.judul.trim();
+    const isi = entry.isi.trim();
+
+    if (!judul && !isi) continue;
+
+    try {
+      items.push(validateMaterialInput({ judul, isi }));
+    } catch (error) {
+      return { error: error.message || 'Materi tidak valid.' };
+    }
+  }
+
+  return { items };
+}
 
 function ChevronIcon({ className = 'h-2.5 w-2.5' }) {
   return (
@@ -212,7 +240,8 @@ function StatusSelect({ id, value, onChange, stacked = false }) {
 }
 
 export default function QuickAdd({ defaultDate = '', onCreated, stacked = false }) {
-  const { createTodo, notify } = useDashboard();
+  const { user, createTodo, notify } = useDashboard();
+  const { refreshTodoCount } = useTaskLibrary();
   const [judul, setJudul] = useState('');
   const [deskripsi, setDeskripsi] = useState('');
   const [status, setStatus] = useState(TODO_STATUS.BELUM);
@@ -222,6 +251,9 @@ export default function QuickAdd({ defaultDate = '', onCreated, stacked = false 
   const [endTime, setEndTime] = useState('');
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [materials, setMaterials] = useState([]);
+  const [attachments, setAttachments] = useState([]);
+  const [libraryOpen, setLibraryOpen] = useState(false);
 
   function handleStartDateChange(value) {
     setStartDate(value);
@@ -252,6 +284,15 @@ export default function QuickAdd({ defaultDate = '', onCreated, stacked = false 
       return;
     }
 
+    const draftMaterials = collectDraftMaterials(materials);
+
+    if (draftMaterials.error) {
+      setFormError(draftMaterials.error);
+      notify(draftMaterials.error, 'error', { force: true });
+      if (!libraryOpen) setLibraryOpen(true);
+      return;
+    }
+
     const cleanStartDate = startDate || null;
     const cleanEndDate = startDate ? resolvedEndDate || null : null;
     const cleanStartTime = startDate ? startTime || null : null;
@@ -274,19 +315,82 @@ export default function QuickAdd({ defaultDate = '', onCreated, stacked = false 
       endDate: cleanEndDate || '',
       endTime: cleanEndTime || '',
     });
+
+    if (!created) {
+      setSubmitting(false);
+      return;
+    }
+
+    const failures = [];
+
+    for (const material of draftMaterials.items) {
+      try {
+        await addMaterial(created.id, user, material);
+      } catch (error) {
+        failures.push(error.message || 'Gagal menyimpan materi.');
+      }
+    }
+
+    for (const attachment of attachments) {
+      try {
+        await addAttachment(created.id, user, attachment.file);
+      } catch (error) {
+        failures.push(
+          error.message || `Gagal menyimpan "${attachment.meta.name}".`
+        );
+      }
+    }
+
+    if (draftMaterials.items.length > 0 || attachments.length > 0) {
+      refreshTodoCount(created.id);
+    }
+
+    releaseDraftAttachments(attachments);
+    setMaterials([]);
+    setAttachments([]);
+    setLibraryOpen(false);
+    setJudul('');
+    setDeskripsi('');
+    setStatus(TODO_STATUS.BELUM);
+    setStartDate(defaultDate);
+    setStartTime('');
+    setEndDate(defaultDate);
+    setEndTime('');
     setSubmitting(false);
 
-    if (created) {
-      setJudul('');
-      setDeskripsi('');
-      setStatus(TODO_STATUS.BELUM);
-      setStartDate(defaultDate);
-      setStartTime('');
-      setEndDate(defaultDate);
-      setEndTime('');
+    if (failures.length > 0) {
+      const message =
+        failures.length > 1
+          ? `${failures[0]} (${failures.length - 1} lainnya)`
+          : failures[0];
+      setFormError(message);
+      notify(
+        `Tugas dibuat, tetapi ${failures.length} materi/lampiran gagal disimpan. Lengkapi lewat "Materi & lampiran".`,
+        'error',
+        { force: true }
+      );
+    } else {
       setFormError('');
-      onCreated?.(created);
     }
+
+    if (failures.length === 0) {
+      const extras = [];
+
+      if (draftMaterials.items.length > 0) {
+        extras.push(`${draftMaterials.items.length} materi`);
+      }
+      if (attachments.length > 0) {
+        extras.push(`${attachments.length} lampiran`);
+      }
+
+      if (extras.length > 0) {
+        notify(`Tugas beserta ${extras.join(' dan ')} ditambahkan.`, 'success', {
+          force: true,
+        });
+      }
+    }
+
+    onCreated?.(created);
   }
 
   const feedback = formError ? (
@@ -299,6 +403,18 @@ export default function QuickAdd({ defaultDate = '', onCreated, stacked = false 
         ? 'Jam boleh dikosongkan. Tanggal selesai mengikuti tanggal mulai bila tidak diubah.'
         : 'Tanpa tanggal, tugas memakai tanggal dibuat.'}
     </p>
+  );
+
+  const libraryField = (
+    <QuickAddLibrary
+      open={libraryOpen}
+      onToggle={() => setLibraryOpen((prev) => !prev)}
+      materials={materials}
+      setMaterials={setMaterials}
+      attachments={attachments}
+      setAttachments={setAttachments}
+      disabled={submitting}
+    />
   );
 
   if (stacked) {
@@ -430,6 +546,8 @@ export default function QuickAdd({ defaultDate = '', onCreated, stacked = false 
             </div>
           </div>
         </div>
+
+        {libraryField}
 
         {feedback}
 
@@ -567,6 +685,8 @@ export default function QuickAdd({ defaultDate = '', onCreated, stacked = false 
                   </div>
                 </div>
               </div>
+
+              {libraryField}
 
               {feedback}
             </div>

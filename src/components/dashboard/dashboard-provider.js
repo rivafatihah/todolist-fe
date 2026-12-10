@@ -17,6 +17,7 @@ import {
   normalizeScheduleEntry,
   todayKey,
 } from '@/lib/calendar';
+import { pruneUserLibrary, removeTodoLibrary } from '@/lib/task-library';
 import { TODO_STATUS, getTodoStatus } from '@/lib/todo-status';
 
 const DashboardContext = createContext(null);
@@ -161,6 +162,7 @@ function AuthenticatedDashboardProvider({ session, children }) {
         if (!controller.signal.aborted) {
           setTodos(data);
           setError('');
+          pruneUserLibrary(user, data.map((item) => item.id)).catch(() => {});
         }
       } catch (err) {
         if (controller.signal.aborted) return;
@@ -176,7 +178,7 @@ function AuthenticatedDashboardProvider({ session, children }) {
     })();
 
     return () => controller.abort();
-  }, [fetchTodos, handleAuthError]);
+  }, [fetchTodos, handleAuthError, user]);
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -598,6 +600,10 @@ function AuthenticatedDashboardProvider({ session, children }) {
         persistSchedule(user, next);
         return next;
       });
+
+      await Promise.all(
+        deletedIds.map((id) => removeTodoLibrary(id).catch(() => {}))
+      );
     }
 
     if (!failed.length) return;

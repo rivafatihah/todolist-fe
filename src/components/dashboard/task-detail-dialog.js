@@ -1,0 +1,171 @@
+'use client';
+
+import { useId, useState } from 'react';
+import ModalShell from './modal-shell';
+import TaskAttachments from './task-attachments';
+import TaskMaterials from './task-materials';
+import { useTaskLibrary } from './task-library-provider';
+
+function CloseIcon() {
+  return (
+    <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" aria-hidden="true">
+      <path
+        d="m4.5 4.5 7 7m0-7-7 7"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function NoteIcon({ className = 'h-3.5 w-3.5' }) {
+  return (
+    <svg viewBox="0 0 16 16" className={className} fill="none" aria-hidden="true">
+      <path
+        d="M4 2.8h6.2L13 5.6v7.6H4V2.8Z"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M10 2.8v3h3M6 8h5M6 10.4h4"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function PaperclipIcon({ className = 'h-3.5 w-3.5' }) {
+  return (
+    <svg viewBox="0 0 16 16" className={className} fill="none" aria-hidden="true">
+      <path
+        d="m6.2 8.8 3.4-3.4a2 2 0 1 1 2.8 2.8l-4.6 4.6a3 3 0 0 1-4.2-4.2l4.4-4.4"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export default function TaskDetailDialog({ open, todo, onClose }) {
+  const titleId = useId();
+  const descriptionId = useId();
+  const tabsId = useId();
+  const { getTodoCounts } = useTaskLibrary();
+  const [tab, setTab] = useState('materi');
+
+  if (!todo) return null;
+
+  function handleClose() {
+    setTab('materi');
+    onClose?.();
+  }
+
+  const counts = getTodoCounts(todo.id);
+  const tabs = [
+    {
+      id: 'materi',
+      label: 'Materi',
+      count: counts.materials,
+      icon: <NoteIcon />,
+    },
+    {
+      id: 'lampiran',
+      label: 'Lampiran',
+      count: counts.attachments,
+      icon: <PaperclipIcon />,
+    },
+  ];
+
+  return (
+    <ModalShell
+      open={open}
+      onClose={handleClose}
+      labelledBy={titleId}
+      describedBy={descriptionId}
+      role="dialog"
+      panelClassName="max-w-2xl"
+    >
+      <div className="p-5 sm:p-6">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-lilac-600">
+              <span className="h-px w-6 bg-lilac-400" />
+              Ruang tugas
+            </p>
+            <h2
+              id={titleId}
+              className="mt-2 break-words font-display text-xl leading-tight text-ink sm:text-2xl"
+            >
+              {todo.judul}
+            </h2>
+            <p id={descriptionId} className="mt-1.5 text-[11px] leading-relaxed text-ink-faint">
+              Materi dan lampiran di bawah tersimpan di browser ini, bukan di server.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleClose}
+            aria-label="Tutup detail tugas"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line bg-paper text-ink-soft transition hover:border-ink/20 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400"
+          >
+            <CloseIcon />
+          </button>
+        </div>
+
+        <div
+          role="tablist"
+          aria-label="Materi dan lampiran tugas"
+          className="mt-4 inline-flex rounded-full border border-line bg-cream/60 p-1"
+        >
+          {tabs.map((item) => {
+            const selected = tab === item.id;
+
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                id={`${tabsId}-${item.id}-tab`}
+                aria-selected={selected}
+                aria-controls={`${tabsId}-${item.id}-panel`}
+                onClick={() => setTab(item.id)}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 ${
+                  selected
+                    ? 'bg-ink text-cream'
+                    : 'text-ink-soft hover:bg-paper hover:text-ink'
+                }`}
+              >
+                {item.icon}
+                {item.label}
+                <span
+                  className={`tabular-nums ${selected ? 'text-cream/70' : 'text-ink-faint'}`}
+                >
+                  {item.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div
+          role="tabpanel"
+          id={`${tabsId}-${tab}-panel`}
+          aria-labelledby={`${tabsId}-${tab}-tab`}
+          className="mt-4"
+        >
+          {tab === 'materi' ? (
+            <TaskMaterials todo={todo} />
+          ) : (
+            <TaskAttachments todo={todo} />
+          )}
+        </div>
+      </div>
+    </ModalShell>
+  );
+}

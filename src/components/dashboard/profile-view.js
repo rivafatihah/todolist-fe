@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { apiRequest } from '@/lib/api';
 import { clearLocalUserData } from '@/lib/local-store';
+import { clearUserLibrary } from '@/lib/task-library';
 import { clearSession } from '@/lib/session';
 import DeleteAccountDialog from './delete-account-dialog';
 import { useDashboard } from './dashboard-provider';
@@ -54,6 +55,7 @@ export default function ProfileView() {
       });
 
       clearLocalUserData(user);
+      await clearUserLibrary(user).catch(() => {});
       notify('Akun berhasil dihapus. Sampai jumpa.', 'success', {
         force: true,
         duration: 3200,
@@ -224,11 +226,13 @@ export default function ProfileView() {
               </li>
               <li className="flex gap-2.5">
                 <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-lilac-400" />
-                Tanggal, jam jadwal, dan nama tampilan hanya tersimpan di browser ini.
+                Tanggal, jam jadwal, nama tampilan, materi, dan lampiran hanya
+                tersimpan di browser ini.
               </li>
               <li className="flex gap-2.5">
                 <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500" />
-                Menghapus akun akan menghapus data akun dan tugas di database MySQL secara permanen.
+                Menghapus akun akan menghapus data akun dan tugas di database MySQL
+                secara permanen, termasuk materi dan lampiran lokal di browser ini.
               </li>
             </ul>
             <Link
@@ -248,8 +252,8 @@ export default function ProfileView() {
             </p>
             <h2 className="mt-1 font-display text-xl text-ink">Hapus akun</h2>
             <p className="mt-3 text-xs leading-relaxed text-ink-soft">
-              Akun dan seluruh tugas di server akan dihapus permanen. Jadwal serta nama
-              tampilan pada perangkat ini juga dibersihkan.
+              Akun dan seluruh tugas di server akan dihapus permanen. Jadwal, nama
+              tampilan, materi, serta lampiran pada perangkat ini juga dibersihkan.
             </p>
             <button
               type="button"

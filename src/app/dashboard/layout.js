@@ -1,5 +1,6 @@
 import DashboardProvider from '@/components/dashboard/dashboard-provider';
 import DashboardShell from '@/components/dashboard/dashboard-shell';
+import TaskLibraryProvider from '@/components/dashboard/task-library-provider';
 
 export const metadata = {
   title: {
@@ -12,7 +13,9 @@ export const metadata = {
 export default function DashboardLayout({ children }) {
   return (
     <DashboardProvider>
-      <DashboardShell>{children}</DashboardShell>
+      <TaskLibraryProvider>
+        <DashboardShell>{children}</DashboardShell>
+      </TaskLibraryProvider>
     </DashboardProvider>
   );
 }
