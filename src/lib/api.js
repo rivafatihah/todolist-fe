@@ -45,9 +45,10 @@ export async function apiRequest(
   }
 
   const authToken = token !== undefined ? token : getStoredToken();
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
   const headers = { Accept: 'application/json' };
 
-  if (body !== undefined && body !== null) {
+  if (body !== undefined && body !== null && !isFormData) {
     headers['Content-Type'] = 'application/json';
   }
 
@@ -61,7 +62,12 @@ export async function apiRequest(
     response = await fetch(`${API_URL}${endpoint}`, {
       method,
       headers,
-      body: body !== undefined && body !== null ? JSON.stringify(body) : undefined,
+      body:
+        body === undefined || body === null
+          ? undefined
+          : isFormData
+            ? body
+            : JSON.stringify(body),
       signal: controller.signal,
     });
   } catch (error) {
@@ -118,19 +124,35 @@ export async function createTodo({
   tanggal_selesai = null,
   jam_mulai = null,
   jam_selesai = null,
+  foto = null,
 }) {
+  const normalizedPayload = {
+    judul,
+    deskripsi: deskripsi ? String(deskripsi).trim() : null,
+    tanggal: normalizeDate(tanggal),
+    status: status || 'belum_dikerjakan',
+    tanggal_mulai: normalizeDate(tanggal_mulai),
+    tanggal_selesai: normalizeDate(tanggal_selesai),
+    jam_mulai: normalizeTime(jam_mulai),
+    jam_selesai: normalizeTime(jam_selesai),
+  };
+
+  let requestBody = normalizedPayload;
+
+  if (foto instanceof File || foto instanceof Blob) {
+    const formData = new FormData();
+    Object.entries(normalizedPayload).forEach(([key, val]) => {
+      if (val !== null && val !== undefined) {
+        formData.append(key, String(val));
+      }
+    });
+    formData.append('foto', foto);
+    requestBody = formData;
+  }
+
   const res = await apiRequest('/api/todos', {
     method: 'POST',
-    body: {
-      judul,
-      deskripsi: deskripsi ? String(deskripsi).trim() : null,
-      tanggal: normalizeDate(tanggal),
-      status: status || 'belum_dikerjakan',
-      tanggal_mulai: normalizeDate(tanggal_mulai),
-      tanggal_selesai: normalizeDate(tanggal_selesai),
-      jam_mulai: normalizeTime(jam_mulai),
-      jam_selesai: normalizeTime(jam_selesai),
-    },
+    body: requestBody,
   });
   return res?.data ?? res;
 }

@@ -299,6 +299,11 @@ export default function QuickAdd({ defaultDate = '', onCreated, stacked = false 
     const cleanEndTime = startDate ? endTime || null : null;
     const cleanDescription = deskripsi.trim() || null;
 
+    const photoAttachment = attachments.find((item) =>
+  item?.file?.type?.startsWith('image/')
+);
+const fotoFile = photoAttachment?.file || null;
+
     setFormError('');
     setSubmitting(true);
     const created = await createTodo({
@@ -314,6 +319,7 @@ export default function QuickAdd({ defaultDate = '', onCreated, stacked = false 
       startTime: cleanStartTime || '',
       endDate: cleanEndDate || '',
       endTime: cleanEndTime || '',
+      foto: fotoFile, // <-- tambahkan baris ini di dalam object createTodo
     });
 
     if (!created) {

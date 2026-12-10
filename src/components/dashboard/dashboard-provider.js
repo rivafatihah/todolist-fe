@@ -281,8 +281,7 @@ function AuthenticatedDashboardProvider({ session, children }) {
       return next;
     });
   }
-
-  async function createTodo({
+async function createTodo({
     judul,
     deskripsi = '',
     status = TODO_STATUS.BELUM,
@@ -294,6 +293,7 @@ function AuthenticatedDashboardProvider({ session, children }) {
     startTime = '',
     endDate = '',
     endTime = '',
+    foto = null,
   }) {
     const title = judul.trim();
     if (!title) return null;
@@ -312,22 +312,37 @@ function AuthenticatedDashboardProvider({ session, children }) {
 
     setError('');
 
+    const payload = {
+      judul: title,
+      deskripsi: deskripsi ? String(deskripsi).trim() || null : null,
+      status: resolvedStatus,
+      tanggal_mulai: resolvedStartDate,
+      tanggal_selesai: resolvedEndDate,
+      jam_mulai: resolvedStartTime,
+      jam_selesai: resolvedEndTime,
+      is_done: resolvedStatus === TODO_STATUS.SELESAI,
+    };
+
+    let requestBody = payload;
+
+    if (foto instanceof File || foto instanceof Blob) {
+      const formData = new FormData();
+      Object.entries(payload).forEach(([key, val]) => {
+        if (val !== null && val !== undefined) {
+          formData.append(key, String(val));
+        }
+      });
+      formData.append('foto', foto);
+      requestBody = formData;
+    }
+
     try {
       const res = await apiRequest('/api/todos', {
         method: 'POST',
         token,
-        body: {
-          judul: title,
-          deskripsi: deskripsi ? String(deskripsi).trim() || null : null,
-          status: resolvedStatus,
-          tanggal_mulai: resolvedStartDate,
-          tanggal_selesai: resolvedEndDate,
-          jam_mulai: resolvedStartTime,
-          jam_selesai: resolvedEndTime,
-          is_done: resolvedStatus === TODO_STATUS.SELESAI,
-        },
+        body: requestBody,
       });
-
+      
       let created = res?.data;
 
       if (created) {
