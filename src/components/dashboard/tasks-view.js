@@ -17,7 +17,7 @@ import {
 } from '@/lib/calendar';
 import { STATUS_LIST, STATUS_META, TODO_STATUS, getTodoStatus } from '@/lib/todo-status';
 import EmptyState from './empty-state';
-import QuickAdd from './quick-add';
+import QuickAddLauncher from './quick-add-launcher';
 import TaskItem from './task-item';
 import TasksHeroScene, { TasksEmptyScene } from './tasks-hero-scene';
 import { ScribbleUnderline } from '@/components/landing/illustrations';
@@ -532,7 +532,7 @@ export default function TasksView() {
 
       {filter !== 'selesai' && (
         <section className="scene-in scene-in-1 mt-5">
-          <QuickAdd />
+          <QuickAddLauncher />
         </section>
       )}
 

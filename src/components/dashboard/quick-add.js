@@ -141,6 +141,13 @@ function StatusSelect({ id, value, onChange, stacked = false }) {
   const menu = open ? (
     <div
       ref={menuRef}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        event.stopPropagation();
+        setOpen(false);
+        triggerRef.current?.focus();
+      }}
       className={`absolute top-full z-30 mt-2 rounded-2xl border border-line bg-paper p-1.5 shadow-[0_20px_48px_-26px_rgba(43,36,51,0.42)] ${
         stacked ? 'left-0 right-0' : 'right-0 w-60'
       }`}
@@ -242,7 +249,12 @@ function StatusSelect({ id, value, onChange, stacked = false }) {
   );
 }
 
-export default function QuickAdd({ defaultDate = '', onCreated, stacked = false }) {
+export default function QuickAdd({
+  defaultDate = '',
+  onCreated,
+  stacked = false,
+  embedded = false,
+}) {
   const { user, createTodo, notify } = useDashboard();
   const { refreshTodoCount } = useTaskLibrary();
   const [judul, setJudul] = useState('');
@@ -580,24 +592,35 @@ const fotoFile = photoAttachment?.file || null;
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="rounded-[26px] border border-line/90 bg-gradient-to-b from-paper via-paper to-cream/30 p-4 shadow-[0_24px_60px_-48px_rgba(43,36,51,0.6)] transition focus-within:border-lilac-300/80 focus-within:shadow-[0_28px_70px_-50px_rgba(119,85,159,0.38)] sm:p-5"
+      className={
+        embedded
+          ? ''
+          : 'rounded-[26px] border border-line/90 bg-gradient-to-b from-paper via-paper to-cream/30 p-4 shadow-[0_24px_60px_-48px_rgba(43,36,51,0.6)] transition focus-within:border-lilac-300/80 focus-within:shadow-[0_28px_70px_-50px_rgba(119,85,159,0.38)] sm:p-5'
+      }
     >
-      <div className="flex items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-mint-100 text-mint-700 ring-1 ring-mint-200/70">
-          <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" aria-hidden="true">
-            <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-          </svg>
-        </span>
+      {!embedded && (
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-mint-100 text-mint-700 ring-1 ring-mint-200/70">
+            <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" aria-hidden="true">
+              <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+            </svg>
+          </span>
 
-        <label
-          htmlFor="quick-add-title"
-          className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-faint"
-        >
-          Tugas baru
-        </label>
-      </div>
+          <label
+            htmlFor="quick-add-title"
+            className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-faint"
+          >
+            Tugas baru
+          </label>
+        </div>
+      )}
 
-      <div className="mt-3">
+      <div className={embedded ? 'mt-1' : 'mt-3'}>
+        {embedded && (
+          <label htmlFor="quick-add-title" className="sr-only">
+            Judul tugas
+          </label>
+        )}
         <input
           id="quick-add-title"
           type="text"
@@ -634,12 +657,20 @@ const fotoFile = photoAttachment?.file || null;
           <span aria-hidden="true" className="h-px flex-1 bg-line/80" />
         </p>
 
-        <div className="mt-2 grid divide-y divide-line/70 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-          <div className="py-2.5 sm:py-1 sm:pr-4">
+        <div
+          className={`mt-2 grid divide-y divide-line/70 ${
+            embedded ? '' : 'sm:grid-cols-2 sm:divide-x sm:divide-y-0'
+          }`}
+        >
+          <div className={`py-2.5 ${embedded ? '' : 'sm:py-1 sm:pr-4'}`}>
             <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-lilac-600">
               Mulai
             </p>
-            <div className="mt-1 flex items-center gap-1.5">
+            <div
+              className={
+                embedded ? 'mt-1.5 flex items-center gap-2' : 'mt-1 flex items-center gap-1.5'
+              }
+            >
               <label htmlFor="quick-add-start-date" className="sr-only">
                 Tanggal mulai
               </label>
@@ -665,11 +696,15 @@ const fotoFile = photoAttachment?.file || null;
             </div>
           </div>
 
-          <div className="pt-2.5 sm:py-1 sm:pl-4">
+          <div className={embedded ? 'py-2.5' : 'pt-2.5 sm:py-1 sm:pl-4'}>
             <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-lilac-600">
               Selesai
             </p>
-            <div className="mt-1 flex items-center gap-1.5">
+            <div
+              className={
+                embedded ? 'mt-1.5 flex items-center gap-2' : 'mt-1 flex items-center gap-1.5'
+              }
+            >
               <label htmlFor="quick-add-end-date" className="sr-only">
                 Tanggal selesai
               </label>
