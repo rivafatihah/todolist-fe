@@ -211,31 +211,31 @@ export default function QuickAddLibrary({
           .join(' · ');
 
   return (
-    <section className="mt-3 rounded-xl border border-line bg-cream/40">
+    <section className="mt-3 rounded-2xl border border-line/80 bg-cream/35">
       <button
         type="button"
         onClick={handleToggle}
         disabled={disabled}
         aria-expanded={open}
         aria-controls={sectionId}
-        className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-cream/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-3 text-left transition hover:bg-cream/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        <span className="flex min-w-0 items-center gap-2 text-[11px] font-semibold text-ink-soft">
-          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-lilac-50 text-lilac-600">
-            <PaperclipIcon className="h-3 w-3" />
+        <span className="flex min-w-0 items-center gap-2.5 text-xs font-semibold text-ink-soft">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-paper text-lilac-600 ring-1 ring-line/80">
+            <PaperclipIcon className="h-3.5 w-3.5" />
           </span>
           <span className="truncate">Materi & lampiran</span>
         </span>
         <span className="flex shrink-0 items-center gap-2">
           <span
-            className={`text-[10px] font-semibold ${
+            className={`rounded-full bg-paper/80 px-2 py-0.5 text-[10px] font-semibold ${
               itemCount > 0 ? 'text-lilac-700' : 'text-ink-faint'
             }`}
           >
             {summary}
           </span>
           <ChevronIcon
-            className={`h-2.5 w-2.5 text-ink-faint transition-transform ${
+            className={`h-3 w-3 text-ink-faint transition-transform ${
               open ? 'rotate-180' : ''
             }`}
           />
@@ -243,29 +243,29 @@ export default function QuickAddLibrary({
       </button>
 
       {open && (
-        <div id={sectionId} className="border-t border-line/70 px-3 pb-3 pt-3">
+        <div id={sectionId} className="border-t border-line/70 px-3.5 pb-3.5 pt-3.5">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-ink-faint">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-faint">
               Materi
             </p>
-            <span className="text-[9px] font-medium text-ink-faint">
+            <span className="text-[10px] font-medium text-ink-faint">
               {materials.length}/{MATERIAL_LIMITS.perTodo}
             </span>
           </div>
 
           {materials.length === 0 ? (
-            <p className="mt-1.5 text-[10px] leading-relaxed text-ink-faint">
+            <p className="mt-2 text-[11px] leading-relaxed text-ink-faint">
               Belum ada materi. Tambahkan catatan pendukung untuk tugas ini.
             </p>
           ) : (
-            <ul className="mt-2 space-y-2">
+            <ul className="mt-2.5 space-y-2.5">
               {materials.map((material, index) => (
                 <li
                   key={material.id}
-                  className="rounded-xl border border-line bg-paper p-2.5"
+                  className="rounded-xl border border-line/80 bg-paper p-3"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[9px] font-semibold uppercase tracking-[0.12em] text-ink-faint">
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-faint">
                       Materi {index + 1}
                     </span>
                     <button
@@ -287,7 +287,7 @@ export default function QuickAddLibrary({
                       updateMaterial(material.id, { judul: event.target.value })
                     }
                     placeholder="Judul materi (opsional)"
-                    className="mt-1.5 w-full rounded-lg border border-line bg-cream/50 px-2.5 py-1.5 text-xs font-medium text-ink transition placeholder:text-ink-faint/80 focus:border-lilac-400 focus:bg-paper focus:outline-none focus:ring-2 focus:ring-lilac-200 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="mt-2 w-full rounded-lg border border-line/90 bg-cream/50 px-3 py-2 text-xs font-medium text-ink transition placeholder:text-ink-faint/75 focus:border-lilac-400 focus:bg-paper focus:outline-none focus:ring-2 focus:ring-lilac-200 disabled:cursor-not-allowed disabled:opacity-60"
                   />
                   <textarea
                     value={material.isi}
@@ -298,9 +298,9 @@ export default function QuickAddLibrary({
                       updateMaterial(material.id, { isi: event.target.value })
                     }
                     placeholder="Tulis isi materi..."
-                    className="mt-1.5 w-full resize-y rounded-lg border border-line bg-cream/50 px-2.5 py-1.5 text-xs leading-relaxed text-ink-soft transition placeholder:text-ink-faint/80 focus:border-lilac-400 focus:bg-paper focus:outline-none focus:ring-2 focus:ring-lilac-200 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="mt-2 w-full resize-y rounded-lg border border-line/90 bg-cream/50 px-3 py-2 text-xs leading-relaxed text-ink-soft transition placeholder:text-ink-faint/75 focus:border-lilac-400 focus:bg-paper focus:outline-none focus:ring-2 focus:ring-lilac-200 disabled:cursor-not-allowed disabled:opacity-60"
                   />
-                  <p className="mt-0.5 text-right text-[9px] text-ink-faint">
+                  <p className="mt-1 text-right text-[10px] text-ink-faint">
                     {material.isi.length}/{MATERIAL_LIMITS.contentLength}
                   </p>
                 </li>
@@ -312,17 +312,17 @@ export default function QuickAddLibrary({
             type="button"
             onClick={addMaterial}
             disabled={disabled || materials.length >= MATERIAL_LIMITS.perTodo}
-            className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-2.5 py-1 text-[10px] font-semibold text-ink-soft transition hover:border-lilac-300 hover:bg-lilac-50 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg border border-line/90 bg-paper px-3 py-1.5 text-[10px] font-semibold text-ink-soft transition hover:border-lilac-300 hover:bg-lilac-50 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <PlusIcon />
             Tambah materi
           </button>
 
-          <div className="mt-3 flex items-center justify-between gap-2">
-            <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-ink-faint">
+          <div className="mt-3.5 flex items-center justify-between gap-2">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-faint">
               Lampiran
             </p>
-            <span className="text-[9px] font-medium text-ink-faint">
+            <span className="text-[10px] font-medium text-ink-faint">
               {attachments.length}/{ATTACHMENT_LIMITS.perTodo}
             </span>
           </div>
@@ -341,16 +341,16 @@ export default function QuickAddLibrary({
               setDragActive(false);
               handleFiles(event.dataTransfer?.files);
             }}
-            className={`mt-1.5 rounded-xl border border-dashed px-3 py-3 text-center transition ${
+            className={`mt-2 rounded-xl border border-dashed px-4 py-4 text-center transition ${
               dragActive
                 ? 'border-lilac-400 bg-lilac-50/80'
-                : 'border-line bg-paper/60'
+                : 'border-line/90 bg-paper/65 hover:border-lilac-200'
             }`}
           >
-            <p className="text-[11px] font-semibold text-ink">
+            <p className="text-xs font-semibold text-ink">
               Tarik & lepas file di sini
             </p>
-            <p className="mt-0.5 text-[9px] leading-relaxed text-ink-faint">
+            <p className="mt-1 text-[10px] leading-relaxed text-ink-faint">
               Gambar maks {formatFileSize(ATTACHMENT_LIMITS.imageBytes)} · file lain
               maks {formatFileSize(ATTACHMENT_LIMITS.fileBytes)} · maks{' '}
               {ATTACHMENT_LIMITS.perTodo} per tugas
@@ -359,7 +359,7 @@ export default function QuickAddLibrary({
               type="button"
               onClick={() => inputRef.current?.click()}
               disabled={disabled || attachments.length >= ATTACHMENT_LIMITS.perTodo}
-              className="mt-2 rounded-full border border-line bg-paper px-3 py-1 text-[10px] font-semibold text-ink-soft transition hover:border-lilac-300 hover:bg-lilac-50 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-2.5 rounded-lg border border-line/90 bg-paper px-3 py-1.5 text-[10px] font-semibold text-ink-soft transition hover:border-lilac-300 hover:bg-lilac-50 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-60"
             >
               Pilih file
             </button>
@@ -379,17 +379,17 @@ export default function QuickAddLibrary({
           </div>
 
           {error && (
-            <p role="alert" className="mt-2 text-[10px] font-medium text-rose-600">
+            <p role="alert" className="mt-2 text-[11px] font-medium leading-relaxed text-rose-600">
               {error}
             </p>
           )}
 
           {attachments.length > 0 && (
-            <ul className="mt-2 space-y-1.5">
+            <ul className="mt-2.5 space-y-2">
               {attachments.map((attachment) => (
                 <li
                   key={attachment.id}
-                  className="flex items-center gap-2 rounded-xl border border-line bg-paper p-2"
+                  className="flex items-center gap-2.5 rounded-xl border border-line/80 bg-paper p-2.5"
                 >
                   {attachment.previewUrl ? (
                     <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-lilac-50">
@@ -409,12 +409,12 @@ export default function QuickAddLibrary({
                   )}
                   <div className="min-w-0 flex-1">
                     <p
-                      className="truncate text-[11px] font-medium text-ink"
+                      className="truncate text-xs font-medium text-ink"
                       title={attachment.meta.name}
                     >
                       {attachment.meta.name}
                     </p>
-                    <p className="mt-0.5 text-[9px] text-ink-faint">
+                    <p className="mt-0.5 text-[10px] text-ink-faint">
                       {formatFileSize(attachment.meta.size)}
                     </p>
                   </div>

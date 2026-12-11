@@ -15,10 +15,13 @@ import QuickAddLibrary, {
 import { useTaskLibrary } from './task-library-provider';
 
 const scheduleFieldClass =
-  'border-0 bg-transparent p-0 text-[11px] text-ink-soft focus:outline-none focus:ring-0 disabled:cursor-not-allowed disabled:opacity-50';
+  'rounded-md border-0 bg-transparent px-1 py-0.5 text-xs text-ink-soft transition focus:bg-paper focus:outline-none focus:ring-2 focus:ring-lilac-200 disabled:cursor-not-allowed disabled:opacity-50';
 
 const calendarFieldClass =
-  'block w-full rounded-lg border border-line bg-cream/50 px-3 transition placeholder:text-ink-faint/80 focus:border-lilac-400 focus:bg-paper focus:outline-none focus:ring-2 focus:ring-lilac-200 disabled:cursor-not-allowed disabled:opacity-60';
+  'block w-full rounded-xl border border-line/90 bg-cream/55 px-3 py-2.5 text-xs text-ink-soft transition placeholder:text-ink-faint/75 focus:border-lilac-400 focus:bg-paper focus:outline-none focus:ring-2 focus:ring-lilac-200 disabled:cursor-not-allowed disabled:opacity-60';
+
+const submitButtonClass =
+  'inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-mint-700 px-5 py-3 text-xs font-semibold text-white shadow-[0_14px_30px_-22px_rgba(61,104,73,0.9)] transition hover:bg-mint-500 hover:shadow-[0_16px_34px_-22px_rgba(61,104,73,0.75)] focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-faint disabled:shadow-none disabled:ring-1 disabled:ring-inset disabled:ring-line';
 
 const STATUS_OPTIONS = STATUS_LIST.map((value) => ({
   value,
@@ -138,8 +141,8 @@ function StatusSelect({ id, value, onChange, stacked = false }) {
   const menu = open ? (
     <div
       ref={menuRef}
-      className={`absolute top-full z-30 mt-1.5 rounded-xl border border-line bg-paper p-1 shadow-[0_18px_40px_-24px_rgba(43,36,51,0.45)] ${
-        stacked ? 'left-0 right-0' : 'right-0 w-56'
+      className={`absolute top-full z-30 mt-2 rounded-2xl border border-line bg-paper p-1.5 shadow-[0_20px_48px_-26px_rgba(43,36,51,0.42)] ${
+        stacked ? 'left-0 right-0' : 'right-0 w-60'
       }`}
     >
       <ul role="listbox" aria-labelledby={id} className="space-y-0.5">
@@ -153,7 +156,7 @@ function StatusSelect({ id, value, onChange, stacked = false }) {
                 data-status-option
                 onClick={() => choose(option.value)}
                 onKeyDown={(event) => handleOptionKeyDown(event, index)}
-                className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[11px] transition focus:outline-none ${
+                className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-xs transition focus:outline-none ${
                   selected
                     ? 'bg-lilac-50 font-semibold text-ink'
                     : 'text-ink-soft hover:bg-cream/70 hover:text-ink focus-visible:bg-cream/70 focus-visible:text-ink'
@@ -161,10 +164,10 @@ function StatusSelect({ id, value, onChange, stacked = false }) {
               >
                 <span
                   aria-hidden="true"
-                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_META[option.value].dotClass}`}
+                  className={`h-2 w-2 shrink-0 rounded-full ${STATUS_META[option.value].dotClass}`}
                 />
                 <span className="min-w-0 flex-1 truncate">{option.label}</span>
-                {selected && <CheckIcon className="h-3 w-3 shrink-0 text-mint-700" />}
+                {selected && <CheckIcon className="h-3.5 w-3.5 shrink-0 text-mint-700" />}
               </button>
             </li>
           );
@@ -195,7 +198,7 @@ function StatusSelect({ id, value, onChange, stacked = false }) {
               setOpen(true);
             }
           }}
-          className="mt-1 flex w-full items-center justify-between gap-2 rounded-lg border border-line bg-cream/50 px-3 py-2 text-left text-sm font-medium text-ink transition hover:border-lilac-300 focus:outline-none focus-visible:border-lilac-400 focus-visible:ring-2 focus-visible:ring-lilac-200"
+          className="mt-1 flex w-full items-center justify-between gap-2 rounded-xl border border-line/90 bg-cream/55 px-3 py-2.5 text-left text-sm font-medium text-ink transition hover:border-lilac-300 hover:bg-paper focus:outline-none focus-visible:border-lilac-400 focus-visible:ring-2 focus-visible:ring-lilac-200"
         >
           <span className="flex min-w-0 items-center gap-2">
             <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${current.dotClass}`} />
@@ -225,13 +228,13 @@ function StatusSelect({ id, value, onChange, stacked = false }) {
             setOpen(true);
           }
         }}
-        className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-line bg-cream/60 px-2.5 py-1 text-[10px] font-medium text-ink-soft transition hover:border-lilac-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-200"
+        className="inline-flex w-fit items-center gap-2 rounded-full border border-line/90 bg-cream/55 px-3 py-1.5 text-[11px] font-medium text-ink-soft transition hover:border-lilac-300 hover:bg-lilac-50/70 focus:outline-none focus-visible:border-lilac-400 focus-visible:ring-2 focus-visible:ring-lilac-200"
       >
         <span className="text-ink-faint">Status</span>
-        <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${current.dotClass}`} />
+        <span aria-hidden="true" className={`h-2 w-2 rounded-full ${current.dotClass}`} />
         <span className="font-semibold text-ink">{current.label}</span>
         <ChevronIcon
-          className={`h-2.5 w-2.5 text-ink-faint transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`h-3 w-3 text-ink-faint transition-transform ${open ? 'rotate-180' : ''}`}
         />
       </button>
       {menu}
@@ -400,11 +403,11 @@ const fotoFile = photoAttachment?.file || null;
   }
 
   const feedback = formError ? (
-    <p role="alert" className="mt-2 text-[10px] font-medium text-rose-600">
+    <p role="alert" className="text-[11px] font-medium leading-relaxed text-rose-600">
       {formError}
     </p>
   ) : (
-    <p className="mt-2 text-[10px] leading-relaxed text-ink-faint">
+    <p className="text-[11px] leading-relaxed text-ink-faint">
       {startDate
         ? 'Jam boleh dikosongkan. Tanggal selesai mengikuti tanggal mulai bila tidak diubah.'
         : 'Tanpa tanggal, tugas memakai tanggal dibuat.'}
@@ -428,11 +431,11 @@ const fotoFile = photoAttachment?.file || null;
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="rounded-[22px] border border-line bg-paper p-4 shadow-[0_24px_60px_-48px_rgba(43,36,51,0.6)]"
+        className="rounded-[26px] border border-line/90 bg-gradient-to-b from-paper via-paper to-cream/30 p-4 shadow-[0_24px_60px_-48px_rgba(43,36,51,0.6)] transition focus-within:border-lilac-300/80 focus-within:shadow-[0_28px_70px_-50px_rgba(119,85,159,0.38)]"
       >
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mint-100 text-mint-700">
-            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden="true">
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-mint-100 text-mint-700 ring-1 ring-mint-200/70">
+            <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" aria-hidden="true">
               <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
             </svg>
           </span>
@@ -453,7 +456,7 @@ const fotoFile = photoAttachment?.file || null;
             value={judul}
             onChange={(event) => setJudul(event.target.value)}
             placeholder="Apa yang mau dibereskan?"
-            className={`${calendarFieldClass} py-2.5 text-sm font-medium text-ink`}
+            className={`${calendarFieldClass} text-sm font-medium text-ink`}
           />
           <div>
             <label htmlFor="quick-add-description" className="sr-only">
@@ -465,7 +468,7 @@ const fotoFile = photoAttachment?.file || null;
               value={deskripsi}
               onChange={(event) => setDeskripsi(event.target.value)}
               placeholder="Catatan tambahan (opsional)"
-              className={`${calendarFieldClass} py-2 text-xs text-ink-soft`}
+              className={`${calendarFieldClass} text-xs text-ink-soft`}
             />
           </div>
         </div>
@@ -479,11 +482,11 @@ const fotoFile = photoAttachment?.file || null;
           />
         </div>
 
-        <div className="mt-3">
-          <p className="text-[10px] font-medium uppercase tracking-[0.1em] text-ink-faint">
+        <div className="mt-3 rounded-2xl border border-line/80 bg-cream/40 p-3">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-faint">
             Jadwal
           </p>
-          <div className="mt-2 space-y-2">
+          <div className="mt-2.5 space-y-3">
             <div>
               <label
                 htmlFor="quick-add-start-date"
@@ -497,7 +500,7 @@ const fotoFile = photoAttachment?.file || null;
                 min={todayKey()}
                 value={startDate}
                 onChange={(event) => handleStartDateChange(event.target.value)}
-                className={`${calendarFieldClass} mt-1 py-2 text-sm text-ink-soft`}
+                className={`${calendarFieldClass} mt-1 text-sm text-ink-soft`}
               />
             </div>
             <div>
@@ -513,7 +516,7 @@ const fotoFile = photoAttachment?.file || null;
                 value={startTime}
                 onChange={(event) => setStartTime(event.target.value)}
                 disabled={!startDate}
-                className={`${calendarFieldClass} mt-1 py-2 text-sm text-ink-soft`}
+                className={`${calendarFieldClass} mt-1 text-sm text-ink-soft`}
               />
             </div>
             <div>
@@ -530,7 +533,7 @@ const fotoFile = photoAttachment?.file || null;
                 value={endDate}
                 onChange={(event) => setEndDate(event.target.value)}
                 disabled={!startDate}
-                className={`${calendarFieldClass} mt-1 py-2 text-sm text-ink-soft`}
+                className={`${calendarFieldClass} mt-1 text-sm text-ink-soft`}
               />
             </div>
             <div>
@@ -547,7 +550,7 @@ const fotoFile = photoAttachment?.file || null;
                 value={endTime}
                 onChange={(event) => setEndTime(event.target.value)}
                 disabled={!startDate}
-                className={`${calendarFieldClass} mt-1 py-2 text-sm text-ink-soft`}
+                className={`${calendarFieldClass} mt-1 text-sm text-ink-soft`}
               />
             </div>
           </div>
@@ -555,12 +558,12 @@ const fotoFile = photoAttachment?.file || null;
 
         {libraryField}
 
-        {feedback}
+        <div className="mt-3">{feedback}</div>
 
         <button
           type="submit"
           disabled={submitting || !judul.trim()}
-          className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-mint-700 px-4 py-2.5 text-[11px] font-semibold text-white transition hover:bg-mint-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-faint disabled:ring-1 disabled:ring-inset disabled:ring-line"
+          className={`mt-3 w-full ${submitButtonClass}`}
         >
           {submitting ? 'Menyimpan...' : 'Simpan tugas'}
           {!submitting && (
@@ -577,140 +580,141 @@ const fotoFile = photoAttachment?.file || null;
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="rounded-[22px] border border-line bg-paper p-4 shadow-[0_24px_60px_-48px_rgba(43,36,51,0.6)] sm:p-5"
+      className="rounded-[26px] border border-line/90 bg-gradient-to-b from-paper via-paper to-cream/30 p-4 shadow-[0_24px_60px_-48px_rgba(43,36,51,0.6)] transition focus-within:border-lilac-300/80 focus-within:shadow-[0_28px_70px_-50px_rgba(119,85,159,0.38)] sm:p-5"
     >
-      <div className="flex items-start gap-3.5">
-        <span className="mt-6 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mint-100 text-mint-700">
-          <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden="true">
+      <div className="flex items-center gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-mint-100 text-mint-700 ring-1 ring-mint-200/70">
+          <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" aria-hidden="true">
             <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
           </svg>
         </span>
 
-        <div className="min-w-0 flex-1">
-          <label
-            htmlFor="quick-add-title"
-            className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-faint"
-          >
-            Tugas baru
-          </label>
-          <input
-            id="quick-add-title"
-            type="text"
-            required
-            maxLength={255}
-            value={judul}
-            onChange={(event) => setJudul(event.target.value)}
-            placeholder="Apa yang mau dibereskan?"
-            className="mt-1 w-full border-0 bg-transparent p-0 text-base font-medium text-ink placeholder:text-ink-faint/80 focus:outline-none focus:ring-0"
-          />
+        <label
+          htmlFor="quick-add-title"
+          className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-faint"
+        >
+          Tugas baru
+        </label>
+      </div>
 
-          <div className="mt-2.5 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0 flex-1">
-                  <label htmlFor="quick-add-description" className="sr-only">
-                    Deskripsi tugas
-                  </label>
-                  <input
-                    id="quick-add-description"
-                    type="text"
-                    value={deskripsi}
-                    onChange={(event) => setDeskripsi(event.target.value)}
-                    placeholder="Catatan tambahan (opsional)"
-                    className="w-full min-w-0 border-0 bg-transparent p-0 text-xs text-ink-soft placeholder:text-ink-faint/80 focus:outline-none focus:ring-0"
-                  />
-                </div>
+      <div className="mt-3">
+        <input
+          id="quick-add-title"
+          type="text"
+          required
+          maxLength={255}
+          value={judul}
+          onChange={(event) => setJudul(event.target.value)}
+          placeholder="Apa yang mau dibereskan?"
+          className="w-full border-0 bg-transparent p-0 text-lg font-medium tracking-[-0.01em] text-ink placeholder:text-ink-faint/70 focus:outline-none focus:ring-0 sm:text-xl"
+        />
 
-                <StatusSelect id="quick-add-status" value={status} onChange={setStatus} />
-              </div>
+        <div className="mt-2 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 flex-1">
+            <label htmlFor="quick-add-description" className="sr-only">
+              Deskripsi tugas
+            </label>
+            <input
+              id="quick-add-description"
+              type="text"
+              value={deskripsi}
+              onChange={(event) => setDeskripsi(event.target.value)}
+              placeholder="Catatan tambahan (opsional)"
+              className="w-full min-w-0 border-0 bg-transparent p-0 text-[13px] text-ink-soft placeholder:text-ink-faint/75 focus:outline-none focus:ring-0"
+            />
+          </div>
 
-              <p className="mt-2 text-[9px] font-semibold uppercase tracking-[0.14em] text-ink-faint">
-                Jadwal
-              </p>
+          <StatusSelect id="quick-add-status" value={status} onChange={setStatus} />
+        </div>
+      </div>
 
-              <div className="mt-1 grid gap-2 sm:grid-cols-2">
-                <div className="rounded-xl border border-line bg-cream/60 px-2.5 py-2">
-                  <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-lilac-600">
-                    Mulai
-                  </p>
-                  <div className="mt-1 flex items-center gap-1.5">
-                    <label htmlFor="quick-add-start-date" className="sr-only">
-                      Tanggal mulai
-                    </label>
-                    <input
-                      id="quick-add-start-date"
-                      type="date"
-                      min={todayKey()}
-                      value={startDate}
-                      onChange={(event) => handleStartDateChange(event.target.value)}
-                      className={`${scheduleFieldClass} min-w-0 flex-1`}
-                    />
-                    <label htmlFor="quick-add-start-time" className="sr-only">
-                      Jam mulai
-                    </label>
-                    <input
-                      id="quick-add-start-time"
-                      type="time"
-                      value={startTime}
-                      onChange={(event) => setStartTime(event.target.value)}
-                      disabled={!startDate}
-                      className={`${scheduleFieldClass} w-[6.4rem] shrink-0 disabled:cursor-not-allowed disabled:opacity-50`}
-                    />
-                  </div>
-                </div>
+      <div className="mt-4 rounded-2xl border border-line/80 bg-cream/40 p-3">
+        <p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-faint">
+          Jadwal
+          <span aria-hidden="true" className="h-px flex-1 bg-line/80" />
+        </p>
 
-                <div className="rounded-xl border border-line bg-cream/60 px-2.5 py-2">
-                  <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-lilac-600">
-                    Selesai
-                  </p>
-                  <div className="mt-1 flex items-center gap-1.5">
-                    <label htmlFor="quick-add-end-date" className="sr-only">
-                      Tanggal selesai
-                    </label>
-                    <input
-                      id="quick-add-end-date"
-                      type="date"
-                      min={startDate || todayKey()}
-                      value={endDate}
-                      onChange={(event) => setEndDate(event.target.value)}
-                      disabled={!startDate}
-                      className={`${scheduleFieldClass} min-w-0 flex-1 disabled:cursor-not-allowed disabled:opacity-50`}
-                    />
-                    <label htmlFor="quick-add-end-time" className="sr-only">
-                      Jam selesai
-                    </label>
-                    <input
-                      id="quick-add-end-time"
-                      type="time"
-                      min={endDate === startDate && startTime ? startTime : undefined}
-                      value={endTime}
-                      onChange={(event) => setEndTime(event.target.value)}
-                      disabled={!startDate}
-                      className={`${scheduleFieldClass} w-[6.4rem] shrink-0 disabled:cursor-not-allowed disabled:opacity-50`}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {libraryField}
-
-              {feedback}
+        <div className="mt-2 grid divide-y divide-line/70 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+          <div className="py-2.5 sm:py-1 sm:pr-4">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-lilac-600">
+              Mulai
+            </p>
+            <div className="mt-1 flex items-center gap-1.5">
+              <label htmlFor="quick-add-start-date" className="sr-only">
+                Tanggal mulai
+              </label>
+              <input
+                id="quick-add-start-date"
+                type="date"
+                min={todayKey()}
+                value={startDate}
+                onChange={(event) => handleStartDateChange(event.target.value)}
+                className={`${scheduleFieldClass} min-w-0 flex-1`}
+              />
+              <label htmlFor="quick-add-start-time" className="sr-only">
+                Jam mulai
+              </label>
+              <input
+                id="quick-add-start-time"
+                type="time"
+                value={startTime}
+                onChange={(event) => setStartTime(event.target.value)}
+                disabled={!startDate}
+                className={`${scheduleFieldClass} w-[6.4rem] shrink-0`}
+              />
             </div>
+          </div>
 
-            <button
-              type="submit"
-              disabled={submitting || !judul.trim()}
-              className="inline-flex shrink-0 items-center justify-center gap-2 self-end rounded-xl bg-mint-700 px-4 py-2.5 text-[11px] font-semibold text-white transition hover:bg-mint-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-faint disabled:ring-1 disabled:ring-inset disabled:ring-line"
-            >
-              {submitting ? 'Menyimpan...' : 'Simpan tugas'}
-              {!submitting && (
-                <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" aria-hidden="true">
-                  <path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              )}
-            </button>
+          <div className="pt-2.5 sm:py-1 sm:pl-4">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-lilac-600">
+              Selesai
+            </p>
+            <div className="mt-1 flex items-center gap-1.5">
+              <label htmlFor="quick-add-end-date" className="sr-only">
+                Tanggal selesai
+              </label>
+              <input
+                id="quick-add-end-date"
+                type="date"
+                min={startDate || todayKey()}
+                value={endDate}
+                onChange={(event) => setEndDate(event.target.value)}
+                disabled={!startDate}
+                className={`${scheduleFieldClass} min-w-0 flex-1`}
+              />
+              <label htmlFor="quick-add-end-time" className="sr-only">
+                Jam selesai
+              </label>
+              <input
+                id="quick-add-end-time"
+                type="time"
+                min={endDate === startDate && startTime ? startTime : undefined}
+                value={endTime}
+                onChange={(event) => setEndTime(event.target.value)}
+                disabled={!startDate}
+                className={`${scheduleFieldClass} w-[6.4rem] shrink-0`}
+              />
+            </div>
           </div>
         </div>
+      </div>
+
+      {libraryField}
+
+      <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0 flex-1">{feedback}</div>
+        <button
+          type="submit"
+          disabled={submitting || !judul.trim()}
+          className={`w-full sm:w-auto sm:min-w-[152px] ${submitButtonClass}`}
+        >
+          {submitting ? 'Menyimpan...' : 'Simpan tugas'}
+          {!submitting && (
+            <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" aria-hidden="true">
+              <path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          )}
+        </button>
       </div>
     </form>
   );
