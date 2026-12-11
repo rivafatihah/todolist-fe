@@ -340,6 +340,274 @@ details[open] .faq-answer {
   background-size: 72px 72px;
 }
 
+.tasks-hero-scene .scene-paper-in,
+.tasks-hero-scene .scene-character-in,
+.tasks-hero-scene .scene-plant-in,
+.tasks-hero-scene .scene-sticky-in,
+.tasks-hero-scene .scene-cup-in,
+.tasks-hero-scene .scene-arm-in,
+.tasks-hero-scene .scene-pencil-in,
+.tasks-hero-scene .scene-sticker-in {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: tasks-scene-settle 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tasks-hero-scene .scene-paper-in {
+  transform-origin: 65% 90%;
+  animation-delay: 40ms;
+}
+
+.tasks-hero-scene .scene-character-in {
+  animation-delay: 150ms;
+}
+
+.tasks-hero-scene .scene-plant-in {
+  transform-origin: 50% 100%;
+  animation-delay: 260ms;
+}
+
+.tasks-hero-scene .scene-sticky-in {
+  transform-origin: 50% 0%;
+  animation-delay: 360ms;
+}
+
+.tasks-hero-scene .scene-cup-in {
+  animation-delay: 470ms;
+}
+
+.tasks-hero-scene .scene-arm-in {
+  animation-delay: 560ms;
+}
+
+.tasks-hero-scene .scene-pencil-in {
+  animation-delay: 650ms;
+}
+
+.tasks-hero-scene .scene-sticker-in {
+  transform-origin: 50% 50%;
+  animation-delay: 760ms;
+  animation-name: tasks-scene-pop;
+}
+
+.tasks-hero-scene .scene-character {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tasks-hero-scene:hover .scene-character {
+  transform: translateY(-2px) rotate(-1deg);
+}
+
+.tasks-hero-scene .scene-head {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: tasks-head-nod 7.4s ease-in-out 2.6s infinite;
+}
+
+.tasks-hero-scene .scene-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tasks-blink 5.8s ease-in-out 1.8s infinite;
+}
+
+.tasks-hero-scene .scene-leaf {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: tasks-leaf-sway 4.6s ease-in-out infinite alternate;
+}
+
+.tasks-hero-scene .scene-steam {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: tasks-steam 3.8s ease-in-out infinite both;
+}
+
+.tasks-hero-scene .scene-sticky {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: tasks-sticky-flutter 6.4s ease-in-out 1.4s infinite;
+}
+
+.tasks-hero-scene .scene-sticker {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tasks-sticker-boop 6.8s ease-in-out 2.2s infinite;
+}
+
+.tasks-hero-scene .scene-pencil {
+  transform-box: fill-box;
+  transform-origin: 12% 88%;
+  animation: tasks-pencil-tap 7s ease-in-out 2.4s infinite;
+}
+
+.tasks-hero-scene .scene-sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0.5;
+  animation: tasks-sparkle-twinkle 4.8s ease-in-out infinite;
+}
+
+.tasks-hero-scene .scene-check {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: tasks-check-draw 460ms cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+.doodle-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: tasks-line-draw 680ms cubic-bezier(0.65, 0, 0.35, 1) 360ms both;
+}
+
+.doodle-line-late {
+  animation-delay: 560ms;
+}
+
+@keyframes tasks-scene-settle {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tasks-scene-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.45) rotate(-16deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.08) rotate(2deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes tasks-blink {
+  0%,
+  38%,
+  41.2%,
+  44.4%,
+  100% {
+    transform: scaleY(1);
+  }
+  39.6%,
+  42.8% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes tasks-head-nod {
+  0%,
+  72%,
+  78%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  75% {
+    transform: translateY(1.5px) rotate(2deg);
+  }
+}
+
+@keyframes tasks-leaf-sway {
+  from {
+    transform: rotate(-1.5deg);
+  }
+  to {
+    transform: rotate(2deg);
+  }
+}
+
+@keyframes tasks-steam {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scaleY(0.82);
+  }
+  35% {
+    opacity: 0.55;
+  }
+  70% {
+    opacity: 0.2;
+    transform: translateY(-5px) scaleY(1.04);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-10px) scaleY(1.1);
+  }
+}
+
+@keyframes tasks-sticky-flutter {
+  0%,
+  100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  50% {
+    transform: rotate(1.2deg) translateY(-1px);
+  }
+}
+
+@keyframes tasks-sticker-boop {
+  0%,
+  66%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  72% {
+    transform: scale(1.1) rotate(-4deg);
+  }
+  78% {
+    transform: scale(0.97) rotate(1deg);
+  }
+}
+
+@keyframes tasks-pencil-tap {
+  0%,
+  52%,
+  56%,
+  60%,
+  64%,
+  100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  54%,
+  58%,
+  62% {
+    transform: rotate(-4deg) translateY(1px);
+  }
+}
+
+@keyframes tasks-sparkle-twinkle {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: scale(0.86) rotate(0deg);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.08) rotate(10deg);
+  }
+}
+
+@keyframes tasks-check-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes tasks-line-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -347,6 +615,37 @@ details[open] .faq-answer {
 
   .reveal {
     opacity: 1;
+    transform: none;
+  }
+
+  .tasks-hero-scene .scene-paper-in,
+  .tasks-hero-scene .scene-character-in,
+  .tasks-hero-scene .scene-plant-in,
+  .tasks-hero-scene .scene-sticky-in,
+  .tasks-hero-scene .scene-cup-in,
+  .tasks-hero-scene .scene-arm-in,
+  .tasks-hero-scene .scene-pencil-in,
+  .tasks-hero-scene .scene-sticker-in,
+  .tasks-hero-scene .scene-head,
+  .tasks-hero-scene .scene-eye,
+  .tasks-hero-scene .scene-leaf,
+  .tasks-hero-scene .scene-steam,
+  .tasks-hero-scene .scene-sticky,
+  .tasks-hero-scene .scene-sticker,
+  .tasks-hero-scene .scene-pencil,
+  .tasks-hero-scene .scene-sparkle {
+    opacity: 1;
+    transform: none;
+    animation: none !important;
+  }
+
+  .tasks-hero-scene .scene-check,
+  .doodle-line {
+    stroke-dashoffset: 0;
+    animation: none !important;
+  }
+
+  .tasks-hero-scene:hover .scene-character {
     transform: none;
   }
 

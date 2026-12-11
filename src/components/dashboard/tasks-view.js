@@ -19,6 +19,8 @@ import { STATUS_LIST, STATUS_META, TODO_STATUS, getTodoStatus } from '@/lib/todo
 import EmptyState from './empty-state';
 import QuickAdd from './quick-add';
 import TaskItem from './task-item';
+import TasksHeroScene, { TasksEmptyScene } from './tasks-hero-scene';
+import { ScribbleUnderline } from '@/components/landing/illustrations';
 import { useDashboard } from './dashboard-provider';
 
 const filters = [
@@ -489,31 +491,43 @@ export default function TasksView() {
 
   return (
     <>
-      <section className="scene-in mt-6 flex flex-col gap-5 border-b border-line pb-7 sm:flex-row sm:items-end sm:justify-between lg:mt-8">
-        <div className="max-w-2xl">
-          <p className="flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-lilac-600">
-            <span className="h-px w-7 bg-lilac-400" />
-            Daftar tugas
-          </p>
-          <h1 className="mt-3 font-display text-[2.3rem] font-medium leading-[1.02] tracking-[-0.03em] text-ink sm:text-[3rem]">
-            Semua yang perlu <span className="italic text-lilac-600">dibereskan.</span>
-          </h1>
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-soft">
-            {stats.total === 0
-              ? 'Mulai dari satu baris. Kiroku akan menyimpannya sampai kamu siap mencentang.'
-              : `${stats.inProgressCount} sedang dikerjakan, ${stats.notStartedCount} menunggu, ${stats.doneCount} selesai. Cari, atur tanggal dan jam, lalu kerjakan satu per satu.`}
-          </p>
-        </div>
+      <section className="scene-in mt-6 border-b border-line pb-7 lg:mt-8">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-center lg:gap-12 xl:grid-cols-[minmax(0,1fr)_400px]">
+          <div className="min-w-0 max-w-2xl">
+            <p className="flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-lilac-600">
+              <span className="h-px w-7 bg-lilac-400" />
+              Daftar tugas
+            </p>
+            <h1 className="mt-3 font-display text-[2.3rem] font-medium leading-[1.02] tracking-[-0.03em] text-ink sm:text-[3rem]">
+              Semua yang perlu{' '}
+              <span className="relative inline-block italic text-lilac-600">
+                dibereskan.
+                <ScribbleUnderline
+                  animated
+                  className="pointer-events-none absolute -bottom-2 left-0 h-auto w-full opacity-90"
+                />
+              </span>
+            </h1>
+            <p className="mt-4 max-w-2xl text-pretty text-sm leading-relaxed text-ink-soft">
+              {stats.total === 0
+                ? 'Mulai dari satu baris. Kiroku akan menyimpannya sampai kamu siap mencentang.'
+                : `${stats.inProgressCount} sedang dikerjakan, ${stats.notStartedCount} menunggu, ${stats.doneCount} selesai. Cari, atur tanggal dan jam, lalu kerjakan satu per satu.`}
+            </p>
+          </div>
 
-        <Link
-          href="/dashboard/kalender"
-          className="inline-flex w-fit items-center gap-2 text-xs font-semibold text-lilac-600 transition hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400"
-        >
-          Buka kalender
-          <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" aria-hidden="true">
-            <path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </Link>
+          <div className="flex w-full flex-col items-start gap-2.5 sm:flex-row sm:items-end sm:justify-between lg:flex-col lg:items-end lg:gap-3">
+            <TasksHeroScene className="w-full max-w-[380px] sm:max-w-[330px] lg:max-w-none" />
+            <Link
+              href="/dashboard/kalender"
+              className="inline-flex w-fit items-center gap-2 text-xs font-semibold text-lilac-600 transition hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400"
+            >
+              Buka kalender
+              <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" aria-hidden="true">
+                <path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </Link>
+          </div>
+        </div>
       </section>
 
       {filter !== 'selesai' && (
@@ -651,6 +665,7 @@ export default function TasksView() {
       ) : visibleTodos.length === 0 ? (
         <div className="mt-6">
           <EmptyState
+            illustration={<TasksEmptyScene className="w-60 sm:w-64" />}
             title={
               query
                 ? 'Tidak ada yang cocok.'

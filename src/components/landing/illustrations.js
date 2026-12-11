@@ -54,7 +54,7 @@ export function LeafDoodle({ className = '' }) {
   );
 }
 
-export function ScribbleUnderline({ className = '' }) {
+export function ScribbleUnderline({ className = '', animated = false }) {
   return (
     <svg
       viewBox="0 0 240 22"
@@ -65,12 +65,16 @@ export function ScribbleUnderline({ className = '' }) {
     >
       <path
         d="M4 15c31-8 58-9 85-4 27 5 54 4 82-3 21-5 42-5 65-1"
+        className={animated ? 'doodle-line' : undefined}
+        pathLength={animated ? 1 : undefined}
         stroke="#B69DDA"
         strokeWidth="3.2"
         strokeLinecap="round"
       />
       <path
         d="M21 20c22-4 42-4 64-1 24 3 47 1 70-3"
+        className={animated ? 'doodle-line doodle-line-late' : undefined}
+        pathLength={animated ? 1 : undefined}
         stroke="#C7E3CC"
         strokeWidth="2.2"
         strokeLinecap="round"
