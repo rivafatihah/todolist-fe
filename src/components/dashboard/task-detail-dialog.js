@@ -1,10 +1,12 @@
 'use client';
 
 import { useId, useState } from 'react';
+import { formatFullDate, formatTimeLabel, getTodoSchedule } from '@/lib/calendar';
 import ModalShell from './modal-shell';
 import TaskAttachments from './task-attachments';
 import TaskMaterials from './task-materials';
 import { useTaskLibrary } from './task-library-provider';
+import { useDashboard } from './dashboard-provider';
 
 function CloseIcon() {
   return (
@@ -57,6 +59,7 @@ export default function TaskDetailDialog({ open, todo, onClose }) {
   const descriptionId = useId();
   const tabsId = useId();
   const { getTodoCounts } = useTaskLibrary();
+  const { schedule } = useDashboard();
   const [tab, setTab] = useState('materi');
 
   if (!todo) return null;
@@ -66,6 +69,7 @@ export default function TaskDetailDialog({ open, todo, onClose }) {
     onClose?.();
   }
 
+  const entry = getTodoSchedule(todo, schedule);
   const counts = getTodoCounts(todo.id);
   const tabs = [
     {
@@ -105,7 +109,7 @@ export default function TaskDetailDialog({ open, todo, onClose }) {
               {todo.judul}
             </h2>
             <p id={descriptionId} className="mt-1.5 text-[11px] leading-relaxed text-ink-faint">
-              Materi dan lampiran di bawah tersimpan di browser ini, bukan di server.
+              Jadwal, materi, dan lampiran di bawah tersimpan di browser ini, bukan di server.
             </p>
           </div>
           <button
@@ -118,10 +122,51 @@ export default function TaskDetailDialog({ open, todo, onClose }) {
           </button>
         </div>
 
+        {entry ? (
+          <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl border border-line bg-cream/50 p-3.5">
+            <div>
+              <dt className="text-[9px] font-medium uppercase tracking-[0.12em] text-ink-faint">
+                Tanggal mulai
+              </dt>
+              <dd className="mt-0.5 text-[11px] font-medium text-ink">
+                {formatFullDate(entry.startDate)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[9px] font-medium uppercase tracking-[0.12em] text-ink-faint">
+                Jam mulai
+              </dt>
+              <dd className="mt-0.5 text-[11px] font-medium text-ink">
+                {formatTimeLabel(entry.startTime) || '—'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[9px] font-medium uppercase tracking-[0.12em] text-ink-faint">
+                Tanggal selesai
+              </dt>
+              <dd className="mt-0.5 text-[11px] font-medium text-ink">
+                {formatFullDate(entry.endDate)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[9px] font-medium uppercase tracking-[0.12em] text-ink-faint">
+                Jam selesai
+              </dt>
+              <dd className="mt-0.5 text-[11px] font-medium text-ink">
+                {formatTimeLabel(entry.endTime) || '—'}
+              </dd>
+            </div>
+          </dl>
+        ) : (
+          <p className="mt-4 rounded-xl border border-dashed border-line bg-cream/40 px-3.5 py-3 text-[11px] leading-relaxed text-ink-soft">
+            Belum dijadwalkan. Atur tanggal dan jam lewat tombol Edit pada tugas ini.
+          </p>
+        )}
+
         <div
           role="tablist"
           aria-label="Materi dan lampiran tugas"
-          className="mt-4 inline-flex rounded-full border border-line bg-cream/60 p-1"
+          className="mt-4 inline-flex rounded-lg border border-line bg-cream/60 p-1"
         >
           {tabs.map((item) => {
             const selected = tab === item.id;
@@ -135,7 +180,7 @@ export default function TaskDetailDialog({ open, todo, onClose }) {
                 aria-selected={selected}
                 aria-controls={`${tabsId}-${item.id}-panel`}
                 onClick={() => setTab(item.id)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 ${
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 ${
                   selected
                     ? 'bg-ink text-cream'
                     : 'text-ink-soft hover:bg-paper hover:text-ink'

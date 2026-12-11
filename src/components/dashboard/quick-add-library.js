@@ -228,10 +228,8 @@ export default function QuickAddLibrary({
         </span>
         <span className="flex shrink-0 items-center gap-2">
           <span
-            className={`rounded-full border px-2 py-0.5 text-[9px] font-semibold ${
-              itemCount > 0
-                ? 'border-lilac-200 bg-lilac-50 text-lilac-700'
-                : 'border-line bg-paper text-ink-faint'
+            className={`text-[10px] font-semibold ${
+              itemCount > 0 ? 'text-lilac-700' : 'text-ink-faint'
             }`}
           >
             {summary}

@@ -225,7 +225,7 @@ function StatusSelect({ id, value, onChange, stacked = false }) {
             setOpen(true);
           }
         }}
-        className="inline-flex w-fit items-center gap-1.5 rounded-full border border-line bg-cream/60 px-2.5 py-1 text-[10px] font-medium text-ink-soft transition hover:border-lilac-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-200"
+        className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-line bg-cream/60 px-2.5 py-1 text-[10px] font-medium text-ink-soft transition hover:border-lilac-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-200"
       >
         <span className="text-ink-faint">Status</span>
         <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${current.dotClass}`} />
@@ -560,7 +560,7 @@ const fotoFile = photoAttachment?.file || null;
         <button
           type="submit"
           disabled={submitting || !judul.trim()}
-          className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-mint-700 px-4 py-2.5 text-[11px] font-semibold text-white transition hover:bg-mint-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-faint disabled:ring-1 disabled:ring-inset disabled:ring-line"
+          className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-mint-700 px-4 py-2.5 text-[11px] font-semibold text-white transition hover:bg-mint-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-faint disabled:ring-1 disabled:ring-inset disabled:ring-line"
         >
           {submitting ? 'Menyimpan...' : 'Simpan tugas'}
           {!submitting && (
@@ -700,7 +700,7 @@ const fotoFile = photoAttachment?.file || null;
             <button
               type="submit"
               disabled={submitting || !judul.trim()}
-              className="inline-flex shrink-0 items-center justify-center gap-2 self-end rounded-full bg-mint-700 px-4 py-2.5 text-[11px] font-semibold text-white transition hover:bg-mint-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-faint disabled:ring-1 disabled:ring-inset disabled:ring-line"
+              className="inline-flex shrink-0 items-center justify-center gap-2 self-end rounded-xl bg-mint-700 px-4 py-2.5 text-[11px] font-semibold text-white transition hover:bg-mint-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-faint disabled:ring-1 disabled:ring-inset disabled:ring-line"
             >
               {submitting ? 'Menyimpan...' : 'Simpan tugas'}
               {!submitting && (

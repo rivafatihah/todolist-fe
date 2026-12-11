@@ -197,7 +197,7 @@ export default function OverviewView() {
                 </p>
                 <h2 className="mt-1 font-display text-xl text-ink sm:text-2xl">Ritme mencatat</h2>
               </div>
-              <span className="rounded-full border border-line bg-cream/70 px-2.5 py-1 text-[10px] font-medium text-ink-faint">
+              <span className="text-[10px] font-medium text-ink-faint">
                 Tugas dibuat
               </span>
             </div>
