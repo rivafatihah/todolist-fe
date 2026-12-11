@@ -17,8 +17,6 @@ import {
 import { STATUS_RANK, TODO_STATUS, getTodoStatus } from '@/lib/todo-status';
 import ActivityChart from './activity-chart';
 import EmptyState from './empty-state';
-import QuickAdd from './quick-add';
-import StatCard from './stat-card';
 import StatusDonut from './status-donut';
 import TaskItem from './task-item';
 import { useDashboard } from './dashboard-provider';
@@ -143,48 +141,6 @@ export default function OverviewView() {
             </p>
           </div>
         </div>
-      </section>
-
-      <section className="scene-in scene-in-1 relative z-10 -mt-5 px-2 sm:px-5 lg:px-8">
-        <QuickAdd />
-      </section>
-
-      <section className="scene-in scene-in-2 mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard
-          label="Semua tugas"
-          value={loading ? '—' : stats.total}
-          meta={loading ? 'Memuat data' : stats.total === 0 ? 'Belum ada catatan' : 'Tercatat di akunmu'}
-        />
-        <StatCard
-          label="Belum"
-          value={loading ? '—' : stats.notStartedCount}
-          meta={
-            loading
-              ? 'Memuat data'
-              : stats.notStartedCount === 0
-                ? 'Tidak ada antrean'
-                : 'Menunggu digarap'
-          }
-          tone="neutral"
-        />
-        <StatCard
-          label="Sedang"
-          value={loading ? '—' : stats.inProgressCount}
-          meta={
-            loading
-              ? 'Memuat data'
-              : stats.inProgressCount === 0
-                ? 'Belum ada yang berjalan'
-                : 'Sedang kamu kerjakan'
-          }
-          tone="lilac"
-        />
-        <StatCard
-          label="Selesai"
-          value={loading ? '—' : stats.doneCount}
-          meta={loading ? 'Memuat data' : `${stats.progress}% dari semua tugas`}
-          tone="mint"
-        />
       </section>
 
       <div className="scene-in scene-in-3 mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)] lg:items-start">
