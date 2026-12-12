@@ -1,30 +1,30 @@
-const INK = '#262927';
-const FOREST = '#3B5243';
-const SAGE = '#DCE5DE';
-const SAGE_MID = '#C7E3CC';
-const SAGE_DEEP = '#A9D3B2';
-const LAVENDER = '#8C6BB1';
-const LAVENDER_PALE = '#E6E0ED';
-const LAVENDER_MID = '#E1D5F0';
-const PAPER = '#FFFEFB';
-const CREAM = '#FAF8F5';
-const TERRA = '#C97C62';
-const TERRA_PALE = '#EEC4B2';
-const WOOD = '#F1E7D9';
-const WOOD_DARK = '#E3D4C1';
-const SKIN_1 = '#EFC9AA';
-const SKIN_2 = '#D9A178';
-const SKIN_3 = '#B47C5A';
-const HAIR_DARK = '#2E2A2F';
-const HAIR_BROWN = '#5C4638';
-const HAIR_AUBURN = '#8C5A3B';
-const BLUSH = '#E7A58E';
+export const INK = '#262927';
+export const FOREST = '#3B5243';
+export const SAGE = '#DCE5DE';
+export const SAGE_MID = '#C7E3CC';
+export const SAGE_DEEP = '#A9D3B2';
+export const LAVENDER = '#8C6BB1';
+export const LAVENDER_PALE = '#E6E0ED';
+export const LAVENDER_MID = '#E1D5F0';
+export const PAPER = '#FFFEFB';
+export const CREAM = '#FAF8F5';
+export const TERRA = '#C97C62';
+export const TERRA_PALE = '#EEC4B2';
+export const WOOD = '#F1E7D9';
+export const WOOD_DARK = '#E3D4C1';
+export const SKIN_1 = '#EFC9AA';
+export const SKIN_2 = '#D9A178';
+export const SKIN_3 = '#B47C5A';
+export const HAIR_DARK = '#2E2A2F';
+export const HAIR_BROWN = '#5C4638';
+export const HAIR_AUBURN = '#8C5A3B';
+export const BLUSH = '#E7A58E';
 
-function Eyes() {
+export function Eyes() {
   return (
     <g fill={INK}>
-      <circle cx="-11" cy="7" r="2.4" />
-      <circle cx="11" cy="7" r="2.4" />
+      <circle className="hero-eye" cx="-11" cy="7" r="2.4" />
+      <circle className="hero-eye" cx="11" cy="7" r="2.4" />
     </g>
   );
 }
@@ -39,7 +39,7 @@ function Glasses() {
   );
 }
 
-function Figure({
+export function Figure({
   x,
   y,
   scale = 1,
@@ -85,7 +85,7 @@ function Figure({
   );
 }
 
-function Sparkle({ x, y, scale = 1, color = LAVENDER }) {
+export function Sparkle({ x, y, scale = 1, color = LAVENDER }) {
   return (
     <path
       transform={`translate(${x} ${y}) scale(${scale})`}
@@ -96,10 +96,11 @@ function Sparkle({ x, y, scale = 1, color = LAVENDER }) {
   );
 }
 
-function Steam({ x, y, scale = 1 }) {
+export function Steam({ x, y, scale = 1 }) {
   return (
     <path
       transform={`translate(${x} ${y}) scale(${scale})`}
+      className="hero-steam"
       d="M0 0c-7-9 7-15 0-24M10 2c-6-8 6-13 0-21"
       stroke={INK}
       strokeWidth="1.8"
@@ -110,7 +111,7 @@ function Steam({ x, y, scale = 1 }) {
   );
 }
 
-function Coffee({ x, y, scale = 1, fill = PAPER }) {
+export function Coffee({ x, y, scale = 1, fill = PAPER }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${scale})`}>
       <Steam x={2} y={-14} scale={0.9} />
@@ -127,7 +128,7 @@ function Coffee({ x, y, scale = 1, fill = PAPER }) {
   );
 }
 
-function OpenNotebook({ x, y, scale = 1 }) {
+export function OpenNotebook({ x, y, scale = 1 }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${scale})`}>
       <path
@@ -143,7 +144,7 @@ function OpenNotebook({ x, y, scale = 1 }) {
   );
 }
 
-function Plant({ x, y, scale = 1 }) {
+export function Plant({ x, y, scale = 1 }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${scale})`}>
       <path d="M-4 6c-2-20 0-36 6-50" stroke={FOREST} strokeWidth="2.2" fill="none" strokeLinecap="round" />
@@ -167,7 +168,7 @@ function Laptop({ x, y, scale = 1 }) {
   );
 }
 
-function CurlyHair({ color = HAIR_DARK }) {
+export function CurlyHair({ color = HAIR_DARK }) {
   return (
     <g fill={color} stroke={INK} strokeWidth="2.3" strokeLinejoin="round">
       <path d="M-42-6c-4-46 20-64 42-64s46 18 42 64c-1 14-3 24-7 30-3-12-5-22-11-32-8 8-18 10-26 6-8-4-14-10-18-16-6 12-10 24-12 42-5-6-9-16-10-30z" />
@@ -180,7 +181,7 @@ function CurlyHair({ color = HAIR_DARK }) {
   );
 }
 
-function WavyHair() {
+export function WavyHair() {
   return (
     <g fill={HAIR_AUBURN} stroke={INK} strokeWidth="2.3" strokeLinejoin="round">
       <path d="M-44 10c-4-60 20-82 44-82s48 22 44 82l4 50c-8 4-14-4-16-16l2-48c-4 14-10 20-16 22 4-12 4-24 0-34-8 10-18 14-28 10-8-4-14-10-18-18-2 12-4 26-5 38l-1 30c-2 12-8 20-14 16z" />
@@ -189,7 +190,7 @@ function WavyHair() {
   );
 }
 
-function BunHair() {
+export function BunHair() {
   return (
     <g fill={HAIR_DARK} stroke={INK} strokeWidth="2.3" strokeLinejoin="round">
       <circle cx="0" cy="-80" r="20" />
@@ -199,7 +200,7 @@ function BunHair() {
   );
 }
 
-function ShortHair({ color = HAIR_BROWN }) {
+export function ShortHair({ color = HAIR_BROWN }) {
   return (
     <g fill={color} stroke={INK} strokeWidth="2.3" strokeLinejoin="round">
       <path d="M-40-4c-4-46 18-60 40-60s44 14 40 60c-2 10-4 16-8 20-2-12-4-20-10-26-8 8-18 10-28 12-6 2-12 0-16-6-4 8-8 18-10 26-4-6-7-12-8-26z" />
@@ -208,7 +209,7 @@ function ShortHair({ color = HAIR_BROWN }) {
   );
 }
 
-function BeanieHair() {
+export function BeanieHair() {
   return (
     <g>
       <path
@@ -225,7 +226,7 @@ function BeanieHair() {
   );
 }
 
-function Headphones() {
+export function Headphones() {
   return (
     <g>
       <path d="M-36 96c0-22 16-34 36-34s36 12 36 34" fill="none" stroke={FOREST} strokeWidth="5" strokeLinecap="round" />
@@ -235,7 +236,7 @@ function Headphones() {
   );
 }
 
-function Pencil({ x, y, rotate = 0, scale = 1 }) {
+export function Pencil({ x, y, rotate = 0, scale = 1 }) {
   return (
     <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(${scale})`}>
       <path d="M0 0h34l7 5-7 5H0z" fill={PAPER} stroke={INK} strokeWidth="1.8" strokeLinejoin="round" />
