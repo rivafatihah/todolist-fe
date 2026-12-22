@@ -27,12 +27,14 @@ const filters = [
   { id: 'all', label: 'Semua' },
   { id: 'belum', label: 'Belum' },
   { id: 'sedang', label: 'Sedang' },
+  { id: 'ditunda', label: 'Tunda' },
   { id: 'selesai', label: 'Selesai' },
 ];
 
 const filterStatus = {
   belum: TODO_STATUS.BELUM,
   sedang: TODO_STATUS.SEDANG,
+  ditunda: TODO_STATUS.DITUNDA,
   selesai: TODO_STATUS.SELESAI,
 };
 
@@ -205,11 +207,11 @@ function groupDoneByMonth(items, schedule) {
 
 function groupTone(tone) {
   if (tone === 'rose') {
-    return { accent: 'text-rose-600', dot: 'border-rose-300 bg-rose-100' };
+    return { accent: 'text-danger-text', dot: 'border-danger-border bg-danger-soft' };
   }
 
   if (tone === 'mint') {
-    return { accent: 'text-mint-700', dot: 'border-mint-300 bg-mint-100' };
+    return { accent: 'text-mint-700', dot: 'border-primary/40 bg-mint-100' };
   }
 
   if (tone === 'lilac') {
@@ -291,7 +293,7 @@ function BatchControls({ listId, total, visibleCount, onShowMore, onShowAll, onR
             type="button"
             onClick={onShowMore}
             aria-controls={listId}
-            className="text-[11px] font-semibold text-lilac-700 transition hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 focus-visible:ring-offset-2 focus-visible:ring-offset-cream"
+            className="text-xs font-semibold text-lilac-700 transition hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 focus-visible:ring-offset-2 focus-visible:ring-offset-cream"
           >
             Tampilkan {nextBatch} lagi
           </button>
@@ -300,7 +302,7 @@ function BatchControls({ listId, total, visibleCount, onShowMore, onShowAll, onR
               type="button"
               onClick={onShowAll}
               aria-controls={listId}
-              className="text-[11px] font-medium text-ink-faint transition hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 focus-visible:ring-offset-2 focus-visible:ring-offset-cream"
+              className="text-xs font-medium text-ink-faint transition hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 focus-visible:ring-offset-2 focus-visible:ring-offset-cream"
             >
               Semua ({total})
             </button>
@@ -311,7 +313,7 @@ function BatchControls({ listId, total, visibleCount, onShowMore, onShowAll, onR
           type="button"
           onClick={onReset}
           aria-controls={listId}
-          className="text-[11px] font-medium text-ink-faint transition hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 focus-visible:ring-offset-2 focus-visible:ring-offset-cream"
+          className="text-xs font-medium text-ink-faint transition hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 focus-visible:ring-offset-2 focus-visible:ring-offset-cream"
         >
           Ringkas
         </button>
@@ -362,7 +364,7 @@ function ArchiveMonth({ month, open, onToggle, schedule, sort }) {
       >
         <span className="text-xs font-semibold text-ink-soft">{month.label}</span>
         <span className="flex shrink-0 items-center gap-2.5">
-          <span className="text-[11px] font-medium tabular-nums text-ink-faint">
+          <span className="text-xs font-medium tabular-nums text-ink-faint">
             {month.items.length} tugas
           </span>
           <ChevronIcon
@@ -414,7 +416,7 @@ function DoneArchive({ items, schedule, sort, query }) {
 
   return (
     <div className="mt-1.5">
-      <p className="pb-1 text-[10px] leading-relaxed text-ink-faint">
+      <p className="pb-1 text-xs leading-relaxed text-ink-faint">
         Dikelompokkan berdasarkan jadwal selesai atau tanggal dibuat.
       </p>
       {months.map((month) => (
@@ -449,12 +451,13 @@ export default function TasksView() {
   }, [todos, query]);
 
   const counts = useMemo(() => {
-    const next = { all: filtered.length, belum: 0, sedang: 0, selesai: 0 };
+    const next = { all: filtered.length, belum: 0, sedang: 0, ditunda: 0, selesai: 0 };
 
     for (const todo of filtered) {
       const status = getTodoStatus(todo);
 
       if (status === TODO_STATUS.SEDANG) next.sedang += 1;
+      else if (status === TODO_STATUS.DITUNDA) next.ditunda += 1;
       else if (status === TODO_STATUS.SELESAI) next.selesai += 1;
       else next.belum += 1;
     }
@@ -475,12 +478,14 @@ export default function TasksView() {
   const statusCounts = {
     [TODO_STATUS.BELUM]: stats.notStartedCount,
     [TODO_STATUS.SEDANG]: stats.inProgressCount,
+    [TODO_STATUS.DITUNDA]: stats.deferredCount,
     [TODO_STATUS.SELESAI]: stats.doneCount,
   };
 
   const progressSegments = [
     { id: TODO_STATUS.BELUM, value: stats.notStartedCount, className: 'bg-ink/25' },
     { id: TODO_STATUS.SEDANG, value: stats.inProgressCount, className: 'bg-lilac-400' },
+    { id: TODO_STATUS.DITUNDA, value: stats.deferredCount, className: 'bg-lilac-300' },
     { id: TODO_STATUS.SELESAI, value: stats.doneCount, className: 'bg-mint-500' },
   ];
 
@@ -515,7 +520,7 @@ export default function TasksView() {
         <section className="scene-in scene-in-2 mt-6" aria-label="Progres tugas">
           <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
             <div className="flex items-baseline gap-2">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-mint-700">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-mint-700">
                 Progres
               </p>
               <p className="font-display text-2xl leading-none text-ink">
@@ -523,7 +528,7 @@ export default function TasksView() {
                 <span className="text-sm text-ink-faint">%</span>
               </p>
             </div>
-            <p className="text-[11px] text-ink-faint">
+            <p className="text-xs text-ink-faint">
               {stats.doneCount} dari {stats.total} tugas selesai
             </p>
           </div>
@@ -538,7 +543,7 @@ export default function TasksView() {
               ) : null
             )}
           </div>
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-ink-faint">
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-faint">
             {STATUS_LIST.map((status) => (
               <span key={status} className="inline-flex items-center gap-1.5">
                 <span
@@ -574,7 +579,7 @@ export default function TasksView() {
                   ? 'Cari di arsip selesai...'
                   : 'Cari judul atau catatan...'
               }
-              className="w-full rounded-lg border border-line bg-cream/60 py-2.5 pl-9 pr-9 text-sm text-ink placeholder:text-ink-faint/80 focus:border-lilac-400 focus:outline-none focus:ring-2 focus:ring-lilac-200"
+              className="w-full rounded-lg border border-line bg-cream/60 py-2.5 pl-9 pr-9 text-sm text-ink placeholder:text-ink-faint focus:border-lilac-400 focus:outline-none focus:ring-2 focus:ring-lilac-200"
             />
             {query && (
               <button
@@ -590,12 +595,12 @@ export default function TasksView() {
             )}
           </label>
 
-          <label className="inline-flex items-center gap-2 text-[11px] font-medium text-ink-faint">
+          <label className="inline-flex items-center gap-2 text-xs font-medium text-ink-faint">
             Urutkan
             <select
               value={sort}
               onChange={(event) => setSort(event.target.value)}
-              className="rounded-lg border border-line bg-cream/60 px-2.5 py-2 text-[11px] font-semibold text-ink-soft focus:border-lilac-400 focus:outline-none focus:ring-2 focus:ring-lilac-200"
+              className="rounded-lg border border-line bg-cream/60 px-2.5 py-2 text-xs font-semibold text-ink-soft focus:border-lilac-400 focus:outline-none focus:ring-2 focus:ring-lilac-200"
             >
               <option value="due">Jadwal</option>
               <option value="newest">Terbaru</option>
@@ -614,7 +619,7 @@ export default function TasksView() {
                 type="button"
                 onClick={() => selectFilter(item.id)}
                 aria-pressed={active}
-                className={`shrink-0 border-b-2 px-3 py-1.5 text-[11px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 ${
+                className={`shrink-0 border-b-2 px-2 py-1.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 sm:px-3 ${
                   active
                     ? 'border-ink text-ink'
                     : 'border-transparent text-ink-faint hover:text-ink'
@@ -628,7 +633,7 @@ export default function TasksView() {
         </div>
 
         {query && (
-          <p className="mt-2 text-[11px] text-ink-faint">
+          <p className="mt-2 text-xs text-ink-faint">
             {visibleTodos.length} hasil untuk “{query}”
             {filter === 'selesai' ? ' di arsip selesai' : ''}.
           </p>
@@ -654,10 +659,10 @@ export default function TasksView() {
               query
                 ? 'Coba kata kunci lain, atau hapus pencarian untuk melihat semua tugas.'
                 : filter === 'all'
-                  ? 'Tulis satu tugas di atas. Nanti bisa diatur tanggal dan jamnya lewat kalender.'
+                  ? 'Tekan Tambah tugas untuk membuat tugas baru. Tanggal dan jamnya bisa diatur di form atau lewat kalender.'
                   : filter === 'selesai'
                     ? 'Tugas yang sudah selesai akan muncul di sini, dikelompokkan per bulan.'
-                    : 'Pilih tab lain atau tambahkan tugas baru lewat kolom di atas.'
+                    : 'Pilih tab lain atau tekan Tambah tugas untuk membuat tugas baru.'
             }
           />
         </div>
@@ -682,7 +687,7 @@ export default function TasksView() {
                 <header className="flex items-end justify-between gap-4">
                   <div className="min-w-0">
                     <p
-                      className={`text-[9px] font-semibold uppercase tracking-[0.18em] ${tone.accent}`}
+                      className={`text-xs font-semibold uppercase tracking-[0.18em] ${tone.accent}`}
                     >
                       {group.eyebrow}
                     </p>
@@ -692,7 +697,7 @@ export default function TasksView() {
                   </div>
 
                   <div className="flex shrink-0 items-center gap-1.5">
-                    <span className="text-[11px] font-medium tabular-nums text-ink-faint">
+                    <span className="text-xs font-medium tabular-nums text-ink-faint">
                       {group.items.length} tugas
                     </span>
                     {showCollapse && (

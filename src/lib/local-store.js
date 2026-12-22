@@ -3,6 +3,7 @@ import { dateKey, normalizeScheduleEntry } from './calendar';
 const SCHEDULE_PREFIX = 'kiroku:schedule:';
 const PROFILE_PREFIX = 'kiroku:profile:';
 const OVERDUE_PREFIX = 'kiroku:overdue:';
+const DEFERRED_PREFIX = 'kiroku:deferred:';
 
 export function getUserStoreKey(user) {
   return String(user?.id ?? user?.email ?? 'guest');
@@ -72,6 +73,47 @@ export function persistProfileName(user, name) {
   }
 }
 
+function normalizeDeferredStatuses(statuses) {
+  if (!statuses || typeof statuses !== 'object' || Array.isArray(statuses)) return {};
+
+  const next = {};
+
+  for (const [todoId, value] of Object.entries(statuses)) {
+    if (value === true) next[String(todoId)] = true;
+  }
+
+  return next;
+}
+
+export function readDeferredStatuses(user) {
+  if (typeof window === 'undefined' || !user) return {};
+
+  try {
+    const raw = window.localStorage.getItem(`${DEFERRED_PREFIX}${getUserStoreKey(user)}`);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return normalizeDeferredStatuses(parsed);
+  } catch {
+    return {};
+  }
+}
+
+export function persistDeferredStatuses(user, statuses) {
+  if (typeof window === 'undefined' || !user) return;
+
+  try {
+    const key = `${DEFERRED_PREFIX}${getUserStoreKey(user)}`;
+    const normalized = normalizeDeferredStatuses(statuses);
+
+    if (Object.keys(normalized).length > 0) {
+      window.localStorage.setItem(key, JSON.stringify(normalized));
+    } else {
+      window.localStorage.removeItem(key);
+    }
+  } catch {
+    return;
+  }
+}
+
 export function readOverdueAcks(user) {
   if (typeof window === 'undefined' || !user) return {};
 
@@ -103,6 +145,7 @@ export function clearLocalUserData(user) {
     window.localStorage.removeItem(`${SCHEDULE_PREFIX}${key}`);
     window.localStorage.removeItem(`${PROFILE_PREFIX}${key}`);
     window.localStorage.removeItem(`${OVERDUE_PREFIX}${key}`);
+    window.localStorage.removeItem(`${DEFERRED_PREFIX}${key}`);
   } catch {
     return;
   }

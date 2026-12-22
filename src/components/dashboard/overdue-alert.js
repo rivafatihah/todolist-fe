@@ -88,7 +88,7 @@ export default function OverdueAlert() {
       describedBy={descriptionId}
     >
       <div className="p-5 sm:p-6">
-        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-rose-100 text-rose-700">
+        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-danger-soft text-danger-text">
           <svg viewBox="0 0 16 16" className="h-5 w-5" fill="none" aria-hidden="true">
             <path d="M8 4.2v4.4M8 11.4v.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
             <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.4" />
@@ -106,8 +106,8 @@ export default function OverdueAlert() {
         <ul className="mt-4 max-h-56 space-y-2 overflow-y-auto rounded-xl border border-line bg-cream/60 p-2.5">
           {preview.map((todo) => (
             <li key={todo.id} className="rounded-lg bg-paper px-3 py-2">
-              <p className="truncate text-[13px] font-medium text-ink">{todo.judul}</p>
-              <p className="mt-0.5 text-[10px] font-medium text-rose-600">
+              <p className="truncate text-sm font-medium text-ink">{todo.judul}</p>
+              <p className="mt-0.5 text-xs font-medium text-danger-text">
                 Selesai{' '}
                 {formatScheduleMoment(
                   getTodoEndKey(todo, schedule),
@@ -117,7 +117,7 @@ export default function OverdueAlert() {
             </li>
           ))}
           {remaining > 0 && (
-            <li className="px-3 py-1 text-[11px] font-medium text-ink-faint">
+            <li className="px-3 py-1 text-xs font-medium text-ink-faint">
               +{remaining} tugas lainnya
             </li>
           )}

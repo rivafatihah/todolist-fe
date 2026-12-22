@@ -1,24 +1,24 @@
-export const INK = '#262927';
-export const FOREST = '#3B5243';
-export const SAGE = '#DCE5DE';
-export const SAGE_MID = '#C7E3CC';
-export const SAGE_DEEP = '#A9D3B2';
-export const LAVENDER = '#8C6BB1';
-export const LAVENDER_PALE = '#E6E0ED';
-export const LAVENDER_MID = '#E1D5F0';
-export const PAPER = '#FFFEFB';
-export const CREAM = '#FAF8F5';
-export const TERRA = '#C97C62';
-export const TERRA_PALE = '#EEC4B2';
-export const WOOD = '#F1E7D9';
-export const WOOD_DARK = '#E3D4C1';
-export const SKIN_1 = '#EFC9AA';
-export const SKIN_2 = '#D9A178';
-export const SKIN_3 = '#B47C5A';
-export const HAIR_DARK = '#2E2A2F';
-export const HAIR_BROWN = '#5C4638';
-export const HAIR_AUBURN = '#8C5A3B';
-export const BLUSH = '#E7A58E';
+export const INK = 'var(--art-ink)';
+export const FOREST = 'var(--art-forest)';
+export const SAGE = 'var(--art-sage)';
+export const SAGE_MID = 'var(--art-sage-mid)';
+export const SAGE_DEEP = 'var(--art-sage-deep)';
+export const LAVENDER = 'var(--art-lavender)';
+export const LAVENDER_PALE = 'var(--art-lavender-pale)';
+export const LAVENDER_MID = 'var(--art-lavender-mid)';
+export const PAPER = 'var(--art-paper)';
+export const CREAM = 'var(--art-cream)';
+export const TERRA = 'var(--art-terra)';
+export const TERRA_PALE = 'var(--art-terra-pale)';
+export const WOOD = 'var(--art-wood)';
+export const WOOD_DARK = 'var(--art-wood-dark)';
+export const SKIN_1 = 'var(--art-skin-1)';
+export const SKIN_2 = 'var(--art-skin-2)';
+export const SKIN_3 = 'var(--art-skin-3)';
+export const HAIR_DARK = 'var(--art-hair-dark)';
+export const HAIR_BROWN = 'var(--art-hair-brown)';
+export const HAIR_AUBURN = 'var(--art-hair-auburn)';
+export const BLUSH = 'var(--art-blush)';
 
 export function Eyes() {
   return (

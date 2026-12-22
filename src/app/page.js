@@ -7,6 +7,9 @@ import HeroIllustration from '@/components/landing/HeroIllustration';
 import { HeroDoodles, HeroMascot } from '@/components/landing/HeroDecor';
 import InsightsPanel from '@/components/landing/InsightsPanel';
 import Reveal from '@/components/landing/Reveal';
+import Parallax from '@/components/landing/Parallax';
+import Magnetic from '@/components/landing/Magnetic';
+import TiltCard from '@/components/landing/TiltCard';
 
 export const metadata = {
   title: { absolute: 'Kiroku — Catat tugas, beresin harimu' },
@@ -95,7 +98,7 @@ function TinyCheck() {
 
 function Eyebrow({ index, children }) {
   return (
-    <p className="flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-lilac-600">
+    <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-lilac-600">
       <span className="font-display text-sm italic tracking-normal text-lilac-400">{index}</span>
       <span className="h-px w-7 bg-lilac-400" />
       {children}
@@ -109,7 +112,7 @@ function CaptureArtifact() {
       aria-hidden="true"
       className="relative overflow-hidden rounded-2xl border border-line bg-cream/70 p-4 sm:p-5"
     >
-      <div className="flex items-center justify-between gap-3 text-[9px] font-semibold uppercase tracking-[0.16em] text-ink-faint">
+      <div className="flex items-center justify-between gap-3 text-xs font-semibold uppercase tracking-[0.16em] text-ink-faint">
         <span className="inline-flex items-center gap-1.5">
           <span className="h-1.5 w-1.5 rounded-full bg-mint-500" />
           Tugas baru
@@ -117,14 +120,14 @@ function CaptureArtifact() {
         <span>01 / 03</span>
       </div>
       <p className="mt-3 font-display text-lg leading-snug text-ink">Kirim revisi bab 3</p>
-      <p className="mt-1 text-[11px] leading-relaxed text-ink-faint">
+      <p className="mt-1 text-xs leading-relaxed text-ink-faint">
         Catatan: cek kutipan halaman 42 sebelum dikirim.
       </p>
       <div className="mt-3 flex items-center justify-between gap-3 border-t border-dashed border-line pt-3">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-2 py-1 text-[9px] text-ink-faint">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-2 py-1 text-xs text-ink-faint">
           <TinyCalendar /> 8 Des
         </span>
-        <span className="rounded-full bg-ink px-3 py-1 text-[9px] font-semibold text-cream">Simpan</span>
+        <span className="rounded-full bg-ink px-3 py-1 text-xs font-semibold text-cream">Simpan</span>
       </div>
     </div>
   );
@@ -146,7 +149,7 @@ function ScheduleArtifact() {
       aria-hidden="true"
       className="relative overflow-hidden rounded-2xl border border-line bg-lilac-50/70 p-4 sm:p-5"
     >
-      <div className="flex items-center justify-between gap-3 text-[9px] font-semibold uppercase tracking-[0.16em] text-ink-faint">
+      <div className="flex items-center justify-between gap-3 text-xs font-semibold uppercase tracking-[0.16em] text-ink-faint">
         <span>Desember 2026</span>
         <span>Minggu ini</span>
       </div>
@@ -162,8 +165,8 @@ function ScheduleArtifact() {
                   : 'border-transparent text-ink-faint'
             }`}
           >
-            <p className="text-[7px] font-semibold uppercase tracking-[0.08em]">{day.label}</p>
-            <p className="mt-0.5 text-[11px] font-semibold tabular-nums">{day.date}</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.08em]">{day.label}</p>
+            <p className="mt-0.5 text-xs font-semibold tabular-nums">{day.date}</p>
             <span
               className={`mx-auto mt-1 block h-1 w-1 rounded-full ${
                 day.selected ? 'bg-mint-300' : day.tasks ? 'bg-lilac-400' : 'bg-transparent'
@@ -173,8 +176,8 @@ function ScheduleArtifact() {
         ))}
       </div>
       <div className="mt-3 rounded-lg border border-line bg-paper px-3 py-2">
-        <p className="text-[10px] font-medium text-ink">2 tugas · Selasa</p>
-        <p className="mt-0.5 truncate text-[10px] text-ink-faint">Kirim revisi bab 3</p>
+        <p className="text-xs font-medium text-ink">2 tugas · Selasa</p>
+        <p className="mt-0.5 truncate text-xs text-ink-faint">Kirim revisi bab 3</p>
       </div>
     </div>
   );
@@ -186,22 +189,22 @@ function DoneArtifact() {
       aria-hidden="true"
       className="relative overflow-hidden rounded-2xl border border-line bg-mint-50/60 p-4 sm:p-5"
     >
-      <div className="flex items-center justify-between gap-3 text-[9px] font-semibold uppercase tracking-[0.16em] text-mint-700">
+      <div className="flex items-center justify-between gap-3 text-xs font-semibold uppercase tracking-[0.16em] text-mint-700">
         <span>Hari ini</span>
         <span>2 / 3</span>
       </div>
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-mint-100">
         <div className="h-full w-2/3 rounded-full bg-mint-500" />
       </div>
-      <ul className="mt-3 space-y-2 text-[11px]">
+      <ul className="mt-3 space-y-2 text-xs">
         <li className="flex items-center gap-2 text-ink-faint line-through decoration-mint-500/70">
-          <span className="flex h-4 w-4 items-center justify-center rounded-[4px] bg-mint-700 text-white">
+          <span className="flex h-4 w-4 items-center justify-center rounded-[4px] bg-primary text-on-primary">
             <TinyCheck />
           </span>
           Rapikan draf laporan
         </li>
         <li className="flex items-center gap-2 text-ink-faint line-through decoration-mint-500/70">
-          <span className="flex h-4 w-4 items-center justify-center rounded-[4px] bg-mint-700 text-white">
+          <span className="flex h-4 w-4 items-center justify-center rounded-[4px] bg-primary text-on-primary">
             <TinyCheck />
           </span>
           Beli kebutuhan kos
@@ -257,14 +260,18 @@ export default function LandingPage() {
 
       <main id="konten">
         <section className="relative overflow-hidden border-b border-line bg-hero-cream">
-          <div
+          <Parallax
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-[620px] bg-[radial-gradient(90%_75%_at_50%_-10%,rgba(230,224,237,0.9)_0%,rgba(230,224,237,0.45)_36%,rgba(250,248,245,0)_72%)]"
-          />
+            className="pointer-events-none absolute inset-x-0 top-0 h-[620px]"
+            strength={28}
+            maxOffset={18}
+          >
+            <div className="hero-glow h-full w-full" />
+          </Parallax>
           <HeroDoodles />
 
           <div className="landing-container relative z-10 px-5 sm:px-8">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/80 py-3 text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-faint sm:text-[10px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/80 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-ink-faint">
               <span>Kiroku / Catatan harian</span>
               <span className="hidden md:inline">Tulis — atur — centang</span>
               <span>Edisi 01 / 2026</span>
@@ -275,11 +282,11 @@ export default function LandingPage() {
             <div className="landing-container relative z-10 px-5 sm:px-8">
               <div className="mx-auto max-w-4xl pt-12 text-center sm:pt-16 lg:pt-20">
                 <div className="hero-fade relative z-10 mb-1 flex justify-center sm:mb-1 sm:justify-end sm:pr-[6%] lg:pr-[11%]">
-                  <span className="inline-flex -rotate-3 items-center gap-1.5 rounded-full border border-forest bg-sage px-3.5 py-1.5 text-[10px] font-semibold tracking-[0.01em] text-moss shadow-[0_2px_0_rgba(59,82,67,0.16)] sm:text-[11px]">
+                  <span className="inline-flex -rotate-3 items-center gap-1.5 rounded-full border border-forest bg-sage px-3.5 py-1.5 text-xs font-semibold tracking-[0.01em] text-moss shadow-[0_2px_0_rgba(59,82,67,0.16)]">
                     <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" aria-hidden="true">
                       <path
                         d="M8 1.5c.4 3.3 1.6 4.5 4.9 4.9-3.3.4-4.5 1.6-4.9 4.9-.4-3.3-1.6-4.5-4.9-4.9C6.4 6 7.6 4.8 8 1.5Z"
-                        fill="#8C6BB1"
+                        fill="var(--art-lavender)"
                       />
                     </svg>
                     Gratis &amp; tanpa ribet
@@ -295,13 +302,13 @@ export default function LandingPage() {
                   </h1>
                 </div>
 
-                <p className="hero-fade hero-fade-2 mx-auto mt-6 max-w-xl text-[15px] leading-relaxed text-charcoal/70 sm:text-base">
+                <p className="hero-fade hero-fade-2 mx-auto mt-6 max-w-xl text-base leading-relaxed text-charcoal/78">
                   Tulis yang mengganjal, taruh tanggalnya, lalu centang saat beres. Kiroku
                   menyimpan sisanya supaya kamu bisa fokus ke satu hal dulu.
                 </p>
 
                 <div className="hero-fade hero-fade-3 mt-9 flex flex-col items-center justify-center gap-5 sm:flex-row sm:gap-7">
-                  <div className="relative">
+                  <Magnetic className="relative">
                     <Link
                       href="/register"
                       className="group inline-flex translate-y-0 items-center justify-center gap-2.5 rounded-full bg-forest py-3.5 pl-7 pr-12 text-sm font-semibold text-paper shadow-[0_5px_0_#24352A] transition-[transform,box-shadow] duration-150 ease-out hover:translate-y-[2px] hover:shadow-[0_3px_0_#24352A] active:translate-y-[5px] active:shadow-[0_0_0_#24352A] focus:outline-none focus-visible:ring-2 focus-visible:ring-lavender focus-visible:ring-offset-2 focus-visible:ring-offset-hero-cream"
@@ -310,7 +317,7 @@ export default function LandingPage() {
                       <ArrowIcon className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
                     </Link>
                     <HeroMascot className="pointer-events-none absolute -bottom-4 -right-3 h-11 w-11 drop-shadow-[0_4px_8px_rgba(36,53,42,0.18)] sm:-bottom-6 sm:-right-5 sm:h-16 sm:w-16" />
-                  </div>
+                  </Magnetic>
                   <a
                     href="#fitur"
                     className="group inline-flex items-center justify-center gap-2 rounded-full border border-forest/25 bg-paper/60 px-5 py-3.5 text-sm font-semibold text-charcoal transition hover:border-forest/45 hover:bg-sage/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-lavender focus-visible:ring-offset-2 focus-visible:ring-offset-hero-cream"
@@ -324,7 +331,7 @@ export default function LandingPage() {
                   </a>
                 </div>
 
-                <p className="hero-fade hero-fade-4 mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[10px] font-medium text-charcoal/55 lg:text-[11px]">
+                <p className="hero-fade hero-fade-4 mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium text-charcoal/75">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-1.5 w-1.5 rounded-full bg-forest" />
                     Gratis
@@ -355,12 +362,64 @@ export default function LandingPage() {
               <HeroIllustration variant="mobile" className="h-full w-full" />
             </div>
 
-            <div
+            <Parallax
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 bottom-0 z-0 hidden h-[min(38.75vw,760px)] xl:block"
+              strength={40}
+              maxOffset={32}
             >
               <HeroIllustration className="h-full w-full" />
-            </div>
+            </Parallax>
+          </div>
+        </section>
+
+        <section id="tentang" className="border-t border-line bg-paper/70">
+          <div className="landing-container grid gap-8 px-5 py-14 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] lg:items-start lg:gap-16 lg:py-20">
+            <Reveal>
+              <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-lilac-600">
+                <span className="h-px w-7 bg-lilac-400" />
+                Tentang
+              </p>
+              <h2 className="mt-3 font-display text-[2rem] font-medium leading-[1.06] tracking-[-0.025em] text-ink sm:text-[2.5rem] lg:text-[2.65rem]">
+                Apa itu <span className="italic text-lilac-600">Kiroku?</span>
+              </h2>
+            </Reveal>
+
+            <Reveal delay={80}>
+              <p className="max-w-2xl text-sm leading-relaxed text-ink-soft sm:text-base">
+                Kiroku adalah catatan tugas harian pribadi yang membantu kamu menulis
+                satu hal, memberi tanggal bila perlu, lalu mencentangnya saat beres.
+                Tidak ada papan proyek rumit atau notifikasi yang mengejar—hanya
+                daftar yang gampang dibaca dan progres yang jujur.
+              </p>
+
+              <dl className="mt-6 grid gap-3 sm:grid-cols-3">
+                <div className="rounded-2xl border border-line bg-paper p-4">
+                  <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-mint-700">
+                    Pribadi
+                  </dt>
+                  <dd className="mt-1.5 text-sm leading-relaxed text-ink-soft">
+                    Setiap akun hanya melihat dan mengelola daftarnya sendiri.
+                  </dd>
+                </div>
+                <div className="rounded-2xl border border-line bg-paper p-4">
+                  <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-mint-700">
+                    Lewat browser
+                  </dt>
+                  <dd className="mt-1.5 text-sm leading-relaxed text-ink-soft">
+                    Cukup daftar dan mulai mencatat, tanpa perlu install aplikasi.
+                  </dd>
+                </div>
+                <div className="rounded-2xl border border-line bg-paper p-4">
+                  <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-mint-700">
+                    Tersimpan di akun
+                  </dt>
+                  <dd className="mt-1.5 text-sm leading-relaxed text-ink-soft">
+                    Judul, catatan, dan status tugas tersimpan di akunmu.
+                  </dd>
+                </div>
+              </dl>
+            </Reveal>
           </div>
         </section>
 
@@ -372,7 +431,7 @@ export default function LandingPage() {
                 Tiga hal kecil. <span className="italic text-lilac-600">Banyak yang beres.</span>
               </h2>
             </div>
-            <p className="max-w-md text-[13px] leading-relaxed text-ink-soft lg:text-sm">
+            <p className="max-w-md text-sm leading-relaxed text-ink-soft">
               Nggak perlu sistem rumit. Catat, beri tanggal, lalu centang. Semua yang
               penting tetap kelihatan tanpa bikin layar penuh tombol.
             </p>
@@ -389,7 +448,7 @@ export default function LandingPage() {
                     <h3 className="font-display text-[1.55rem] leading-tight text-ink lg:text-[1.75rem]">
                       {feature.title}
                     </h3>
-                    <p className="mt-2.5 max-w-md text-[13px] leading-relaxed text-ink-soft lg:text-sm">
+                    <p className="mt-2.5 max-w-md text-sm leading-relaxed text-ink-soft">
                       {feature.body}
                     </p>
                   </div>
@@ -402,58 +461,60 @@ export default function LandingPage() {
 
         <section
           id="kalender"
-          className="relative overflow-hidden border-y border-ink bg-ink text-cream"
+          className="relative overflow-hidden border-y border-inverse bg-inverse text-inverse-foreground"
         >
-          <span
+          <Parallax
             aria-hidden="true"
-            className="pointer-events-none absolute right-6 top-10 hidden font-display text-[10rem] italic leading-none text-cream/[0.045] lg:block"
+            className="pointer-events-none absolute right-6 top-10 hidden font-display text-[10rem] italic leading-none text-inverse-foreground/[0.06] lg:block"
+            strength={64}
+            maxOffset={40}
           >
             02
-          </span>
+          </Parallax>
 
           <div className="relative landing-container px-5 py-16 sm:px-8 lg:py-24">
             <div className="grid gap-12 lg:grid-cols-[0.78fr_1.22fr] lg:items-center lg:gap-16">
               <Reveal>
-                <p className="flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-mint-300">
-                  <span className="font-display text-sm italic tracking-normal text-mint-300/70">02</span>
-                  <span className="h-px w-7 bg-mint-300/70" />
+                <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-accent-fixed">
+                  <span className="font-display text-sm italic tracking-normal text-accent-fixed/80">02</span>
+                  <span className="h-px w-7 bg-accent-fixed/70" />
                   Kalender
                 </p>
-                <h2 className="mt-4 font-display text-[2rem] font-medium leading-[1.06] tracking-[-0.025em] text-cream sm:text-[2.5rem] lg:text-[2.9rem]">
-                  Tanggalnya jelas. <span className="italic text-mint-300">Kepalanya nggak menebak.</span>
+                <h2 className="mt-4 font-display text-[2rem] font-medium leading-[1.06] tracking-[-0.025em] text-inverse-foreground sm:text-[2.5rem] lg:text-[2.9rem]">
+                  Tanggalnya jelas. <span className="italic text-accent-fixed">Kepalanya nggak menebak.</span>
                 </h2>
-                <p className="mt-5 max-w-md text-sm leading-relaxed text-cream/65">
+                <p className="mt-5 max-w-md text-sm leading-relaxed text-inverse-muted">
                   Buka kalender, pilih tanggal, lihat tugas hari itu lengkap dengan jam
-                  mulai dan selesai. Tambah, ubah, atau hapus tanpa pindah halaman.
+                  mulai dan selesai. Tambah lewat form khusus, lalu ubah atau hapus dari daftar tugas.
                 </p>
 
-                <ul className="mt-6 space-y-3 border-t border-cream/15 pt-5 text-[13px] leading-relaxed text-cream/70">
+                <ul className="mt-6 space-y-3 border-t border-inverse-foreground/15 pt-5 text-sm leading-relaxed text-inverse-muted">
                   <li className="flex gap-3">
-                    <span className="mt-2 h-px w-4 shrink-0 bg-mint-300" />
+                    <span className="mt-2 h-px w-4 shrink-0 bg-accent-fixed" />
                     Navigasi bulan dan kembali ke hari ini.
                   </li>
                   <li className="flex gap-3">
-                    <span className="mt-2 h-px w-4 shrink-0 bg-mint-300" />
+                    <span className="mt-2 h-px w-4 shrink-0 bg-accent-fixed" />
                     Tugas tanpa tanggal tetap muncul dari tanggal dibuat.
                   </li>
                   <li className="flex gap-3">
-                    <span className="mt-2 h-px w-4 shrink-0 bg-mint-300" />
+                    <span className="mt-2 h-px w-4 shrink-0 bg-accent-fixed" />
                     Peringatan untuk tugas yang sudah lewat jadwal.
                   </li>
                 </ul>
 
-                <p className="mt-6 max-w-sm border-l-2 border-mint-300/50 pl-3 text-[11px] leading-relaxed text-cream/45">
+                <p className="mt-6 max-w-sm border-l-2 border-accent-fixed/60 pl-3 text-xs leading-relaxed text-inverse-subtle">
                   Catatan jujur: tanggal dan jam jadwal disimpan di browser ini, jadi
                   belum tersinkron antar-perangkat.
                 </p>
               </Reveal>
 
               <Reveal delay={120}>
-                <div className="rounded-[28px] bg-cream p-2 shadow-[0_30px_80px_-40px_rgba(0,0,0,0.8)]">
+                <TiltCard className="rounded-[28px] bg-cream p-2 shadow-[0_30px_80px_-40px_rgba(0,0,0,0.8)]">
                   <div className="rounded-[22px] border border-line bg-paper p-4 text-ink sm:p-5">
                     <CalendarPanel />
                   </div>
-                </div>
+                </TiltCard>
               </Reveal>
             </div>
           </div>
@@ -473,26 +534,26 @@ export default function LandingPage() {
 
               <dl className="mt-7 grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-line bg-line">
                 <div className="bg-paper p-3 sm:p-4">
-                  <dt className="text-[8px] font-semibold uppercase tracking-[0.14em] text-ink-faint">
+                  <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-faint">
                     Aktivitas
                   </dt>
                   <dd className="mt-1.5 font-display text-xl text-ink">7 hari</dd>
                 </div>
                 <div className="bg-paper p-3 sm:p-4">
-                  <dt className="text-[8px] font-semibold uppercase tracking-[0.14em] text-ink-faint">
+                  <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-faint">
                     Sumber
                   </dt>
                   <dd className="mt-1.5 font-display text-xl text-ink">Tanggal dibuat</dd>
                 </div>
                 <div className="bg-paper p-3 sm:p-4">
-                  <dt className="text-[8px] font-semibold uppercase tracking-[0.14em] text-ink-faint">
+                  <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-faint">
                     Status
                   </dt>
                   <dd className="mt-1.5 font-display text-xl text-ink">Centang</dd>
                 </div>
               </dl>
 
-              <p className="mt-5 max-w-md border-l-2 border-lilac-200 pl-3 text-[11px] leading-relaxed text-ink-faint">
+              <p className="mt-5 max-w-md border-l-2 border-lilac-200 pl-3 text-xs leading-relaxed text-ink-faint">
                 Kami tidak menampilkan grafik waktu penyelesaian karena data itu belum
                 tersedia. Yang tampil hanya yang tercatat: tanggal dibuat dan status selesai.
               </p>
@@ -500,7 +561,7 @@ export default function LandingPage() {
 
             <Reveal delay={100}>
               <div className="rounded-[26px] border border-line bg-paper p-4 shadow-[0_30px_70px_-50px_rgba(43,36,51,0.55)] sm:p-6">
-                <div className="mb-4 flex items-center justify-between gap-3 border-b border-line pb-3 text-[9px] font-semibold uppercase tracking-[0.16em] text-ink-faint">
+                <div className="mb-4 flex items-center justify-between gap-3 border-b border-line pb-3 text-xs font-semibold uppercase tracking-[0.16em] text-ink-faint">
                   <span>Wawasan minggu ini</span>
                   <span>Data contoh</span>
                 </div>
@@ -526,7 +587,7 @@ export default function LandingPage() {
                     0{index + 1}
                   </span>
                   <h3 className="mt-5 font-display text-xl text-ink lg:text-2xl">{step.title}</h3>
-                  <p className="mt-2.5 max-w-xs text-[13px] leading-relaxed text-ink-soft">
+                  <p className="mt-2.5 max-w-xs text-sm leading-relaxed text-ink-soft">
                     {step.body}
                   </p>
                 </li>
@@ -537,18 +598,20 @@ export default function LandingPage() {
 
         <section className="landing-container px-5 py-16 sm:px-8 lg:py-20">
           <Reveal className="grid gap-6 lg:grid-cols-[6rem_minmax(0,1fr)] lg:gap-10">
-            <span
+            <Parallax
               aria-hidden="true"
-              className="font-display text-[5.5rem] leading-[0.65] text-lilac-200 lg:text-[7rem]"
+              className="self-start font-display text-[5.5rem] leading-[0.65] text-lilac-200 lg:text-[7rem]"
+              strength={30}
+              maxOffset={22}
             >
               “
-            </span>
+            </Parallax>
             <figure className="border-t border-line pt-6 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
               <blockquote className="max-w-3xl font-display text-[1.7rem] leading-[1.2] tracking-[-0.02em] text-ink sm:text-[2.1rem] lg:text-[2.5rem]">
                 Produktif bukan berarti sibuk terus. Kadang, cukup tahu{' '}
                 <span className="italic text-lilac-600">apa yang harus dibereskan hari ini.</span>
               </blockquote>
-              <figcaption className="mt-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-faint">
+              <figcaption className="mt-4 text-xs font-semibold uppercase tracking-[0.18em] text-ink-faint">
                 Catatan kecil dari Kiroku
               </figcaption>
             </figure>
@@ -563,7 +626,7 @@ export default function LandingPage() {
                 <h2 className="mt-3 max-w-md font-display text-[2rem] font-medium leading-[1.06] tracking-[-0.025em] text-ink sm:text-[2.5rem] lg:text-[2.35rem]">
                   Sebelum mulai, mungkin ini yang kamu tanya.
                 </h2>
-                <p className="mt-3 max-w-sm text-[13px] leading-relaxed text-ink-soft lg:text-sm">
+                <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink-soft">
                   Termasuk soal data yang tersimpan di mana. Kami usahakan jawabannya jelas.
                 </p>
               </div>
@@ -572,7 +635,7 @@ export default function LandingPage() {
                 {faqs.map((faq) => (
                   <details key={faq.question} className="group border-b border-line py-4 lg:py-5">
                     <summary className="flex items-center justify-between gap-6 rounded-md py-0.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400">
-                      <span className="text-sm font-medium text-ink transition-colors group-hover:text-lilac-600 lg:text-[15px]">
+                      <span className="text-sm font-medium text-ink transition-colors group-hover:text-lilac-600 lg:text-base">
                         {faq.question}
                       </span>
                       <span className="faq-icon flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line text-ink-soft">
@@ -581,7 +644,7 @@ export default function LandingPage() {
                         </svg>
                       </span>
                     </summary>
-                    <p className="faq-answer mt-3 max-w-xl pr-10 text-[13px] leading-relaxed text-ink-soft lg:text-sm">
+                    <p className="faq-answer mt-3 max-w-xl pr-10 text-sm leading-relaxed text-ink-soft">
                       {faq.answer}
                     </p>
                   </details>
@@ -591,59 +654,61 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="relative overflow-hidden border-y border-ink bg-ink text-cream">
+        <section className="relative overflow-hidden border-y border-inverse bg-inverse text-inverse-foreground">
           <div aria-hidden="true" className="editorial-grid pointer-events-none absolute inset-0" />
           <div className="relative landing-container px-5 py-16 sm:px-8 lg:py-20">
             <div className="grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
               <div>
-                <p className="flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-mint-300">
-                  <span className="h-px w-7 bg-mint-300/70" />
+                <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-accent-fixed">
+                  <span className="h-px w-7 bg-accent-fixed/70" />
                   Mulai dari satu tugas
                 </p>
-                <h2 className="mt-4 font-display text-[2rem] font-medium leading-[1.04] tracking-[-0.025em] text-cream sm:text-[2.5rem] lg:text-[2.9rem]">
+                <h2 className="mt-4 font-display text-[2rem] font-medium leading-[1.04] tracking-[-0.025em] text-inverse-foreground sm:text-[2.5rem] lg:text-[2.9rem]">
                   Masih ada yang mengganjal?{' '}
-                  <span className="italic text-mint-300">Taruh di Kiroku dulu.</span>
+                  <span className="italic text-accent-fixed">Taruh di Kiroku dulu.</span>
                 </h2>
-                <p className="mt-4 max-w-lg text-sm leading-relaxed text-cream/65">
+                <p className="mt-4 max-w-lg text-sm leading-relaxed text-inverse-muted">
                   Nggak perlu nunggu semangat datang. Kadang, mencatat satu hal kecil
                   sudah cukup bikin langkah berikutnya kelihatan.
                 </p>
                 <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-                  <Link
-                    href="/register"
-                    className="group inline-flex items-center justify-center gap-2.5 rounded-full bg-mint-300 px-6 py-3.5 text-sm font-semibold text-ink transition hover:bg-mint-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-200 focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
-                  >
-                    Mulai mencatat
-                    <ArrowIcon className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-                  </Link>
+                  <Magnetic className="flex w-full sm:w-auto">
+                    <Link
+                      href="/register"
+                      className="group inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-accent-fixed px-6 py-3.5 text-sm font-semibold text-on-accent transition hover:bg-accent-fixed-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-fixed-hover focus-visible:ring-offset-2 focus-visible:ring-offset-inverse sm:w-auto"
+                    >
+                      Mulai mencatat
+                      <ArrowIcon className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                    </Link>
+                  </Magnetic>
                   <Link
                     href="/login"
-                    className="inline-flex items-center justify-center rounded-full border border-cream/25 px-5 py-3.5 text-sm font-semibold text-cream transition hover:border-cream/50 hover:bg-cream/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-200"
+                    className="inline-flex items-center justify-center rounded-full border border-inverse-foreground/25 px-5 py-3.5 text-sm font-semibold text-inverse-foreground transition hover:border-inverse-foreground/50 hover:bg-inverse-foreground/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-fixed"
                   >
                     Sudah punya akun? Masuk
                   </Link>
                 </div>
               </div>
 
-              <div className="border-t border-cream/15 pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
-                <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-cream/40">
+              <div className="border-t border-inverse-foreground/15 pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-inverse-subtle">
                   Yang kamu dapat
                 </p>
-                <ul className="mt-3 space-y-2.5 text-[12px] leading-relaxed text-cream/65">
+                <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-inverse-muted">
                   <li className="flex gap-2.5">
-                    <span className="mt-2 h-px w-3 shrink-0 bg-mint-300/60" />
+                    <span className="mt-2 h-px w-3 shrink-0 bg-accent-fixed/70" />
                     Daftar tugas per akun, tanpa campur tangan orang lain.
                   </li>
                   <li className="flex gap-2.5">
-                    <span className="mt-2 h-px w-3 shrink-0 bg-mint-300/60" />
+                    <span className="mt-2 h-px w-3 shrink-0 bg-accent-fixed/70" />
                     Kalender untuk mengatur tanggal dan melihat beban hari.
                   </li>
                   <li className="flex gap-2.5">
-                    <span className="mt-2 h-px w-3 shrink-0 bg-mint-300/60" />
+                    <span className="mt-2 h-px w-3 shrink-0 bg-accent-fixed/70" />
                     Ringkasan progres, arsip, dan wawasan tujuh hari.
                   </li>
                 </ul>
-                <p className="mt-5 text-[10px] text-cream/35">
+                <p className="mt-5 text-xs text-inverse-subtle">
                   Gratis. Tanpa install. Cukup browser.
                 </p>
               </div>
@@ -657,19 +722,20 @@ export default function LandingPage() {
           <div className="grid gap-10 sm:grid-cols-[1.1fr_0.9fr] lg:grid-cols-[1.2fr_0.8fr_0.8fr]">
             <div className="max-w-xs">
               <Logo markClassName="h-9 w-9" textClassName="text-[1.3rem]" />
-              <p className="mt-3 text-[13px] leading-relaxed text-ink-soft lg:text-sm">
+              <p className="mt-3 text-sm leading-relaxed text-ink-soft">
                 Tempat tugas harian. Catat, beri tanggal, kerjakan, beresin.
               </p>
-              <p className="mt-4 text-[10px] leading-relaxed text-ink-faint">
+              <p className="mt-4 text-xs leading-relaxed text-ink-faint">
                 Dibuat untuk tugas harian, bukan untuk bikin sibuk.
               </p>
             </div>
 
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-faint">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-faint">
                 Jelajahi
               </p>
-              <ul className="mt-3 flex flex-col gap-2.5 text-[13px] lg:text-sm">
+              <ul className="mt-3 flex flex-col gap-2.5 text-sm">
+                <li><a href="#tentang" className="text-ink-soft transition hover:text-ink">Tentang</a></li>
                 <li><a href="#fitur" className="text-ink-soft transition hover:text-ink">Fitur</a></li>
                 <li><a href="#kalender" className="text-ink-soft transition hover:text-ink">Kalender</a></li>
                 <li><a href="#wawasan" className="text-ink-soft transition hover:text-ink">Wawasan</a></li>
@@ -679,10 +745,10 @@ export default function LandingPage() {
             </div>
 
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-faint">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-faint">
                 Akun
               </p>
-              <ul className="mt-3 flex flex-col gap-2.5 text-[13px] lg:text-sm">
+              <ul className="mt-3 flex flex-col gap-2.5 text-sm">
                 <li><Link href="/login" className="text-ink-soft transition hover:text-ink">Masuk</Link></li>
                 <li><Link href="/register" className="text-ink-soft transition hover:text-ink">Daftar</Link></li>
                 <li><Link href="/dashboard" className="text-ink-soft transition hover:text-ink">Dashboard</Link></li>
@@ -690,7 +756,7 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div className="mt-10 flex flex-col gap-2 border-t border-line pt-5 text-[10px] text-ink-faint sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-10 flex flex-col gap-2 border-t border-line pt-5 text-xs text-ink-faint sm:flex-row sm:items-center sm:justify-between">
             <p>Kiroku — catatan harian.</p>
             <p>Tanggal dan jam jadwal tersimpan lokal di perangkat.</p>
           </div>

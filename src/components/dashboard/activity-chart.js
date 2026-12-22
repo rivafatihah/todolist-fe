@@ -32,7 +32,7 @@ export default function ActivityChart({ data = [] }) {
                 }}
               />
               {item.count > 0 && (
-                <span className="absolute inset-x-0 -top-0.5 text-center text-[9px] font-semibold tabular-nums text-ink-faint">
+                <span className="absolute inset-x-0 -top-0.5 text-center text-xs font-semibold tabular-nums text-ink-faint">
                   {item.count}
                 </span>
               )}
@@ -45,20 +45,20 @@ export default function ActivityChart({ data = [] }) {
         {data.map((item) => (
           <div key={item.key || item.label} className="flex-1 text-center">
             <span
-              className={`block text-[10px] font-medium ${
+              className={`block text-xs font-medium ${
                 item.isToday ? 'text-mint-700' : 'text-ink-faint'
               }`}
             >
               {item.label}
             </span>
-            <span className="mt-0.5 block text-[9px] tabular-nums text-ink-faint/70">
+            <span className="mt-0.5 block text-xs tabular-nums text-ink-faint">
               {item.day}
             </span>
           </div>
         ))}
       </div>
 
-      <p className="mt-4 text-[11px] leading-relaxed text-ink-faint">
+      <p className="mt-4 text-xs leading-relaxed text-ink-faint">
         {total === 0
           ? 'Belum ada tugas baru minggu ini.'
           : `${total} tugas dibuat. Paling ramai hari ${busiest.label}.`}

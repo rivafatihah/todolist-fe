@@ -35,14 +35,14 @@ export default function InsightsPanel() {
     <div>
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-mint-700">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-mint-700">
             Tujuh hari terakhir
           </p>
           <h3 className="mt-1 font-display text-xl leading-tight text-ink sm:text-2xl">
             Ritme mencatat
           </h3>
         </div>
-        <span className="shrink-0 rounded-full border border-line bg-cream/70 px-2.5 py-1 text-[9px] font-medium text-ink-faint">
+        <span className="shrink-0 rounded-full border border-line bg-cream/70 px-2.5 py-1 text-xs font-medium text-ink-faint">
           {total} tugas dibuat
         </span>
       </div>
@@ -68,7 +68,7 @@ export default function InsightsPanel() {
                   animationDelay: `${index * 50}ms`,
                 }}
               />
-              <span className="absolute inset-x-0 -top-0.5 text-center text-[8px] font-semibold tabular-nums text-ink-faint">
+              <span className="absolute inset-x-0 -top-0.5 text-center text-xs font-semibold tabular-nums text-ink-faint">
                 {day.count}
               </span>
             </div>
@@ -78,7 +78,7 @@ export default function InsightsPanel() {
           {days.map((day) => (
             <div key={day.key} className="flex-1 text-center">
               <span
-                className={`block text-[9px] font-medium ${
+                className={`block text-xs font-medium ${
                   day.today ? 'text-mint-700' : 'text-ink-faint'
                 }`}
               >
@@ -115,28 +115,28 @@ export default function InsightsPanel() {
               {percent}
               <span className="text-xs text-ink-faint">%</span>
             </span>
-            <span className="mt-0.5 text-[8px] font-semibold uppercase tracking-[0.12em] text-ink-faint">
+            <span className="mt-0.5 text-xs font-semibold uppercase tracking-[0.12em] text-ink-faint">
               selesai
             </span>
           </div>
         </div>
 
         <div className="min-w-0">
-          <div className="flex items-center justify-between gap-3 border-b border-line/70 pb-1.5 text-[10px]">
+          <div className="flex items-center justify-between gap-3 border-b border-line/70 pb-1.5 text-xs">
             <span className="inline-flex items-center gap-1.5 text-ink-soft">
               <span className="h-1.5 w-1.5 rounded-full bg-mint-500" />
               Selesai
             </span>
             <span className="font-semibold tabular-nums text-ink">{done}</span>
           </div>
-          <div className="flex items-center justify-between gap-3 border-b border-line/70 py-1.5 text-[10px]">
+          <div className="flex items-center justify-between gap-3 border-b border-line/70 py-1.5 text-xs">
             <span className="inline-flex items-center gap-1.5 text-ink-soft">
               <span className="h-1.5 w-1.5 rounded-full bg-lilac-300" />
               Aktif
             </span>
             <span className="font-semibold tabular-nums text-ink">{active}</span>
           </div>
-          <p className="mt-2 text-[10px] leading-relaxed text-ink-faint">
+          <p className="mt-2 text-xs leading-relaxed text-ink-faint">
             Paling ramai hari {busiest.label}. Dihitung dari tanggal tugas dibuat.
           </p>
         </div>

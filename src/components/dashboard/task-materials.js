@@ -12,7 +12,7 @@ import { useDashboard } from './dashboard-provider';
 import { useTaskLibrary } from './task-library-provider';
 
 const fieldClass =
-  'block w-full rounded-xl border border-line bg-cream/50 px-3 py-2 text-sm text-ink placeholder:text-ink-faint/80 transition focus:border-lilac-400 focus:bg-paper focus:outline-none focus:ring-2 focus:ring-lilac-200';
+  'block w-full rounded-xl border border-line bg-cream/50 px-3 py-2 text-sm text-ink placeholder:text-ink-faint transition focus:border-lilac-400 focus:bg-paper focus:outline-none focus:ring-2 focus:ring-lilac-200';
 
 const timestampFormatter = new Intl.DateTimeFormat('id-ID', {
   dateStyle: 'medium',
@@ -35,7 +35,7 @@ function sortByUpdated(rows) {
   );
 }
 
-export default function TaskMaterials({ todo }) {
+export default function TaskMaterials({ todo, readOnly = false }) {
   const { user, notify } = useDashboard();
   const { refreshTodoCount } = useTaskLibrary();
   const [materials, setMaterials] = useState([]);
@@ -83,7 +83,7 @@ export default function TaskMaterials({ todo }) {
   async function handleAdd(event) {
     event.preventDefault();
 
-    if (submitting) return;
+    if (readOnly || submitting) return;
 
     if (!isi.trim()) {
       const message = 'Isi materi tidak boleh kosong.';
@@ -112,6 +112,7 @@ export default function TaskMaterials({ todo }) {
   }
 
   function startEdit(material) {
+    if (readOnly) return;
     setEditingId(material.id);
     setEditJudul(material.judul || '');
     setEditIsi(material.isi || '');
@@ -125,7 +126,7 @@ export default function TaskMaterials({ todo }) {
   }
 
   async function handleSaveEdit(material) {
-    if (savingId) return;
+    if (readOnly || savingId) return;
 
     if (!editIsi.trim()) {
       setError('Isi materi tidak boleh kosong.');
@@ -155,7 +156,7 @@ export default function TaskMaterials({ todo }) {
   }
 
   async function handleDelete(material) {
-    if (deletingId) return;
+    if (readOnly || deletingId) return;
 
     setDeletingId(material.id);
     setError('');
@@ -180,60 +181,67 @@ export default function TaskMaterials({ todo }) {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] leading-relaxed text-ink-faint">
+        <p className="text-xs leading-relaxed text-ink-faint">
           {materials.length} dari {MATERIAL_LIMITS.perTodo} materi tersimpan di browser
           ini.
         </p>
       </div>
 
-      {limitReached ? (
-        <p className="mt-3 rounded-xl border border-lilac-200 bg-lilac-50/70 px-3 py-2 text-[11px] leading-relaxed text-ink-soft">
-          Batas materi tercapai. Hapus salah satu materi untuk menambah yang baru.
+      {readOnly && (
+        <p className="mt-3 rounded-xl border border-line bg-cream/40 px-3 py-2 text-xs leading-relaxed text-ink-soft">
+          Tugas sudah selesai; materi terkunci dan hanya bisa dilihat.
         </p>
-      ) : (
-        <form onSubmit={handleAdd} className="mt-3 rounded-2xl border border-line bg-cream/40 p-3">
-          <label
-            htmlFor={`material-title-${todo.id}`}
-            className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-lilac-600"
-          >
-            Materi baru
-          </label>
-          <input
-            id={`material-title-${todo.id}`}
-            type="text"
-            maxLength={MATERIAL_LIMITS.titleLength}
-            value={judul}
-            onChange={(event) => setJudul(event.target.value)}
-            placeholder="Judul materi (opsional)"
-            className={`${fieldClass} mt-1.5`}
-          />
-          <textarea
-            id={`material-content-${todo.id}`}
-            rows={4}
-            maxLength={MATERIAL_LIMITS.contentLength}
-            value={isi}
-            onChange={(event) => setIsi(event.target.value)}
-            placeholder="Tulis materi, rangkuman, atau langkah pengerjaan..."
-            className={`${fieldClass} mt-2 resize-y`}
-          />
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[10px] tabular-nums text-ink-faint">
-              {isi.length.toLocaleString('id-ID')} /{' '}
-              {MATERIAL_LIMITS.contentLength.toLocaleString('id-ID')}
-            </span>
-            <button
-              type="submit"
-              disabled={submitting || !isi.trim()}
-              className="rounded-full bg-ink px-3.5 py-1.5 text-[11px] font-semibold text-cream transition hover:bg-lilac-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-faint"
-            >
-              {submitting ? 'Menyimpan...' : 'Tambah materi'}
-            </button>
-          </div>
-        </form>
       )}
 
+      {!readOnly &&
+        (limitReached ? (
+          <p className="mt-3 rounded-xl border border-lilac-200 bg-lilac-50/70 px-3 py-2 text-xs leading-relaxed text-ink-soft">
+            Batas materi tercapai. Hapus salah satu materi untuk menambah yang baru.
+          </p>
+        ) : (
+          <form onSubmit={handleAdd} className="mt-3 rounded-2xl border border-line bg-cream/40 p-3">
+            <label
+              htmlFor={`material-title-${todo.id}`}
+              className="block text-xs font-semibold uppercase tracking-[0.12em] text-lilac-600"
+            >
+              Materi baru
+            </label>
+            <input
+              id={`material-title-${todo.id}`}
+              type="text"
+              maxLength={MATERIAL_LIMITS.titleLength}
+              value={judul}
+              onChange={(event) => setJudul(event.target.value)}
+              placeholder="Judul materi (opsional)"
+              className={`${fieldClass} mt-1.5`}
+            />
+            <textarea
+              id={`material-content-${todo.id}`}
+              rows={4}
+              maxLength={MATERIAL_LIMITS.contentLength}
+              value={isi}
+              onChange={(event) => setIsi(event.target.value)}
+              placeholder="Tulis materi, rangkuman, atau langkah pengerjaan..."
+              className={`${fieldClass} mt-2 resize-y`}
+            />
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs tabular-nums text-ink-faint">
+                {isi.length.toLocaleString('id-ID')} /{' '}
+                {MATERIAL_LIMITS.contentLength.toLocaleString('id-ID')}
+              </span>
+              <button
+                type="submit"
+                disabled={submitting || !isi.trim()}
+                className="rounded-full bg-ink px-3.5 py-1.5 text-xs font-semibold text-cream transition hover:bg-lilac-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-faint"
+              >
+                {submitting ? 'Menyimpan...' : 'Tambah materi'}
+              </button>
+            </div>
+          </form>
+        ))}
+
       {error && (
-        <p role="alert" className="mt-3 text-[11px] font-medium text-rose-600">
+        <p role="alert" className="mt-3 text-xs font-medium text-danger-text">
           {error}
         </p>
       )}
@@ -252,15 +260,17 @@ export default function TaskMaterials({ todo }) {
         ) : materials.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-line bg-cream/30 px-4 py-6 text-center">
             <p className="text-xs font-medium text-ink-soft">Belum ada materi.</p>
-            <p className="mt-1 text-[11px] leading-relaxed text-ink-faint">
-              Simpan rangkuman, referensi, atau catatan panjang untuk tugas ini.
+            <p className="mt-1 text-xs leading-relaxed text-ink-faint">
+              {readOnly
+                ? 'Tugas ini tidak memiliki materi yang tersimpan.'
+                : 'Simpan rangkuman, referensi, atau catatan panjang untuk tugas ini.'}
             </p>
           </div>
         ) : (
           <ul className="space-y-3">
             {materials.map((material) => {
-              const editing = editingId === material.id;
-              const confirming = confirmId === material.id;
+              const editing = !readOnly && editingId === material.id;
+              const confirming = !readOnly && confirmId === material.id;
 
               return (
                 <li
@@ -285,7 +295,7 @@ export default function TaskMaterials({ todo }) {
                         className={`${fieldClass} mt-2 resize-y`}
                       />
                       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[10px] tabular-nums text-ink-faint">
+                        <span className="text-xs tabular-nums text-ink-faint">
                           {editIsi.length.toLocaleString('id-ID')} /{' '}
                           {MATERIAL_LIMITS.contentLength.toLocaleString('id-ID')}
                         </span>
@@ -294,7 +304,7 @@ export default function TaskMaterials({ todo }) {
                             type="button"
                             onClick={() => handleSaveEdit(material)}
                             disabled={savingId === material.id || !editIsi.trim()}
-                            className="rounded-full bg-ink px-3.5 py-1.5 text-[11px] font-semibold text-cream transition hover:bg-lilac-600 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="rounded-full bg-ink px-3.5 py-1.5 text-xs font-semibold text-cream transition hover:bg-lilac-600 disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             {savingId === material.id ? 'Menyimpan...' : 'Simpan'}
                           </button>
@@ -302,7 +312,7 @@ export default function TaskMaterials({ todo }) {
                             type="button"
                             onClick={cancelEdit}
                             disabled={savingId === material.id}
-                            className="rounded-full px-3 py-1.5 text-[11px] font-medium text-ink-soft transition hover:bg-lilac-50 hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
+                            className="rounded-full px-3 py-1.5 text-xs font-medium text-ink-soft transition hover:bg-lilac-50 hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             Batal
                           </button>
@@ -316,23 +326,23 @@ export default function TaskMaterials({ todo }) {
                           <p className="break-words text-sm font-semibold text-ink">
                             {material.judul || 'Materi tanpa judul'}
                           </p>
-                          <p className="mt-0.5 text-[10px] text-ink-faint">
+                          <p className="mt-0.5 text-xs text-ink-faint">
                             Diperbarui {formatTimestamp(material.updatedAt)}
                           </p>
                         </div>
-                        {!confirming && (
+                        {!readOnly && !confirming && (
                           <div className="flex shrink-0 items-center gap-1.5">
                             <button
                               type="button"
                               onClick={() => startEdit(material)}
-                              className="rounded-full border border-line bg-paper px-2.5 py-1 text-[10px] font-semibold text-ink-soft transition hover:border-lilac-300 hover:bg-lilac-50 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400"
+                              className="rounded-full border border-line bg-paper px-2.5 py-1 text-xs font-semibold text-ink-soft transition hover:border-lilac-300 hover:bg-lilac-50 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400"
                             >
                               Edit
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmId(material.id)}
-                              className="rounded-full border border-rose-200/80 bg-rose-50/70 px-2.5 py-1 text-[10px] font-semibold text-rose-600 transition hover:border-rose-300 hover:bg-rose-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
+                              className="rounded-full border border-danger-border bg-danger-surface px-2.5 py-1 text-xs font-semibold text-danger-text transition hover:border-danger hover:bg-danger-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-danger"
                             >
                               Hapus
                             </button>
@@ -345,8 +355,8 @@ export default function TaskMaterials({ todo }) {
                       </p>
 
                       {confirming && (
-                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50/70 px-3 py-2">
-                          <p className="text-[11px] font-medium text-rose-700">
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-danger-border bg-danger-surface px-3 py-2">
+                          <p className="text-xs font-medium text-danger-text">
                             Hapus materi ini?
                           </p>
                           <div className="flex gap-2">
@@ -354,7 +364,7 @@ export default function TaskMaterials({ todo }) {
                               type="button"
                               onClick={() => handleDelete(material)}
                               disabled={deletingId === material.id}
-                              className="rounded-full bg-rose-600 px-3 py-1.5 text-[10px] font-semibold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
+                              className="rounded-full bg-danger px-3 py-1.5 text-xs font-semibold text-on-danger transition hover:bg-danger-hover disabled:cursor-not-allowed disabled:opacity-60"
                             >
                               {deletingId === material.id ? 'Menghapus...' : 'Hapus'}
                             </button>
@@ -362,7 +372,7 @@ export default function TaskMaterials({ todo }) {
                               type="button"
                               onClick={() => setConfirmId(null)}
                               disabled={deletingId === material.id}
-                              className="rounded-full border border-line bg-paper px-3 py-1.5 text-[10px] font-semibold text-ink-soft transition hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
+                              className="rounded-full border border-line bg-paper px-3 py-1.5 text-xs font-semibold text-ink-soft transition hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
                             >
                               Batal
                             </button>

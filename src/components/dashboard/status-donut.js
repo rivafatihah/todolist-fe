@@ -1,10 +1,10 @@
 import { STATUS_META, TODO_STATUS } from '@/lib/todo-status';
 
-const SEGMENT_ORDER = [TODO_STATUS.SELESAI, TODO_STATUS.SEDANG, TODO_STATUS.BELUM];
-const LEGEND_ORDER = [TODO_STATUS.BELUM, TODO_STATUS.SEDANG, TODO_STATUS.SELESAI];
+const SEGMENT_ORDER = [TODO_STATUS.SELESAI, TODO_STATUS.SEDANG, TODO_STATUS.DITUNDA, TODO_STATUS.BELUM];
+const LEGEND_ORDER = [TODO_STATUS.BELUM, TODO_STATUS.SEDANG, TODO_STATUS.DITUNDA, TODO_STATUS.SELESAI];
 
-export default function StatusDonut({ notStarted = 0, inProgress = 0, done = 0 }) {
-  const total = done + inProgress + notStarted;
+export default function StatusDonut({ notStarted = 0, inProgress = 0, deferred = 0, done = 0 }) {
+  const total = done + inProgress + deferred + notStarted;
   const percent = total > 0 ? Math.round((done / total) * 100) : 0;
   const radius = 52;
   const circumference = 2 * Math.PI * radius;
@@ -12,6 +12,7 @@ export default function StatusDonut({ notStarted = 0, inProgress = 0, done = 0 }
   const counts = {
     [TODO_STATUS.BELUM]: notStarted,
     [TODO_STATUS.SEDANG]: inProgress,
+    [TODO_STATUS.DITUNDA]: deferred,
     [TODO_STATUS.SELESAI]: done,
   };
 
@@ -36,7 +37,7 @@ export default function StatusDonut({ notStarted = 0, inProgress = 0, done = 0 }
   return (
     <div
       role="img"
-      aria-label={`Status tugas: ${done} selesai, ${inProgress} sedang, ${notStarted} belum, ${percent} persen selesai.`}
+      aria-label={`Status tugas: ${done} selesai, ${inProgress} sedang, ${deferred} ditunda, ${notStarted} belum, ${percent} persen selesai.`}
     >
       <div className="relative mx-auto mt-4 h-[152px] w-[152px]">
         <svg viewBox="0 0 128 128" className="h-full w-full -rotate-90" aria-hidden="true">
@@ -60,7 +61,9 @@ export default function StatusDonut({ notStarted = 0, inProgress = 0, done = 0 }
                   ? 'var(--color-mint-500)'
                   : segment.status === TODO_STATUS.SEDANG
                     ? 'var(--color-lilac-400)'
-                    : 'var(--color-lilac-200)'
+                    : segment.status === TODO_STATUS.DITUNDA
+                      ? 'var(--color-lilac-300)'
+                      : 'var(--color-lilac-200)'
               }
               strokeWidth="10"
               strokeDasharray={`${Math.max(segment.length - 2.5, 1)} ${circumference}`}
@@ -74,13 +77,13 @@ export default function StatusDonut({ notStarted = 0, inProgress = 0, done = 0 }
             {percent}
             <span className="text-base text-ink-faint">%</span>
           </span>
-          <span className="mt-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-ink-faint">
+          <span className="mt-1 text-xs font-semibold uppercase tracking-[0.16em] text-ink-faint">
             selesai
           </span>
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-3 divide-x divide-line border-t border-line pt-4 text-center">
+      <div className="mt-5 grid grid-cols-4 divide-x divide-line border-t border-line pt-4 text-center">
         {LEGEND_ORDER.map((status) => (
           <div key={status} className="px-1">
             <span className="flex items-center justify-center gap-1.5">
@@ -90,7 +93,7 @@ export default function StatusDonut({ notStarted = 0, inProgress = 0, done = 0 }
               />
               <span className="font-display text-xl text-ink">{counts[status]}</span>
             </span>
-            <span className="mt-0.5 block text-[9px] font-medium text-ink-faint">
+            <span className="mt-0.5 block text-xs font-medium text-ink-faint">
               {STATUS_META[status].shortLabel}
             </span>
           </div>

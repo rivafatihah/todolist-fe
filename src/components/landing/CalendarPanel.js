@@ -159,7 +159,7 @@ export default function CalendarPanel({ compact = false }) {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-lilac-600">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-lilac-600">
             Kalender
           </p>
           <h3 className="mt-1 font-display text-xl leading-tight text-ink sm:text-2xl">
@@ -171,7 +171,7 @@ export default function CalendarPanel({ compact = false }) {
           <button
             type="button"
             onClick={jumpToToday}
-            className="rounded-full border border-line bg-cream/70 px-2.5 py-1.5 text-[10px] font-semibold text-ink-soft transition hover:border-ink/20 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400"
+            className="rounded-full border border-line bg-cream/70 px-2.5 py-1.5 text-xs font-semibold text-ink-soft transition hover:border-ink/20 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400"
           >
             Hari ini
           </button>
@@ -198,7 +198,7 @@ export default function CalendarPanel({ compact = false }) {
         {WEEKDAYS.map((day) => (
           <span
             key={day}
-            className="pb-1 text-center text-[8px] font-semibold uppercase tracking-[0.1em] text-ink-faint"
+            className="pb-1 text-center text-xs font-semibold uppercase tracking-[0.1em] text-ink-faint"
           >
             {day}
           </span>
@@ -221,8 +221,10 @@ export default function CalendarPanel({ compact = false }) {
               onKeyDown={(event) => handleDayKeys(event, cell)}
               aria-pressed={selected}
               aria-label={`${fullDayLabel(cell.key)}, ${items.length} tugas`}
-              className={`group relative flex flex-col rounded-lg border p-1 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 ${
-                compact ? 'min-h-[40px]' : 'min-h-[52px] sm:min-h-[64px] sm:p-1.5'
+              className={`group relative flex flex-col rounded-lg border text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 ${
+                compact
+                  ? 'min-h-[40px] p-1'
+                  : 'min-h-[52px] p-0.5 sm:min-h-[64px] sm:p-1.5'
               } ${
                 selected
                   ? 'border-ink bg-ink text-cream'
@@ -231,12 +233,12 @@ export default function CalendarPanel({ compact = false }) {
                     : 'border-transparent bg-cream/50 text-ink-faint hover:border-line hover:bg-paper'
               }`}
             >
-              <span className="flex items-center justify-between gap-1">
+              <span className="flex items-center justify-between gap-0.5 sm:gap-1">
                 <span
-                  className={`flex h-4 min-w-4 items-center justify-center rounded-full text-[10px] font-semibold tabular-nums sm:h-5 sm:min-w-5 sm:text-[11px] ${
+                  className={`flex h-4 min-w-4 items-center justify-center rounded-full text-xs font-semibold tabular-nums sm:h-5 sm:min-w-5 sm:text-xs ${
                     today
                       ? selected
-                        ? 'bg-mint-300 text-ink'
+                        ? 'bg-accent-fixed text-on-accent'
                         : 'bg-mint-100 text-mint-700'
                       : ''
                   }`}
@@ -245,7 +247,7 @@ export default function CalendarPanel({ compact = false }) {
                 </span>
                 {!compact && items.length > 0 && (
                   <span
-                    className={`rounded-full px-1 py-0.5 text-[7px] font-semibold tabular-nums sm:text-[8px] ${
+                    className={`rounded-full px-0.5 py-0.5 text-xs font-semibold tabular-nums sm:px-1 sm:text-xs ${
                       selected ? 'bg-cream/15 text-cream/80' : 'bg-lilac-50 text-lilac-600'
                     }`}
                   >
@@ -259,9 +261,9 @@ export default function CalendarPanel({ compact = false }) {
                   {items.slice(0, 2).map((task) => (
                     <span
                       key={task.id}
-                      className={`truncate text-[7px] leading-tight ${
+                      className={`truncate text-xs leading-tight ${
                         selected
-                          ? 'text-cream/70'
+                          ? 'text-cream/90'
                           : task.done
                             ? 'text-ink-faint line-through'
                             : 'text-ink-soft'
@@ -271,7 +273,7 @@ export default function CalendarPanel({ compact = false }) {
                     </span>
                   ))}
                   {items.length > 2 && (
-                    <span className={`text-[7px] ${selected ? 'text-cream/50' : 'text-ink-faint'}`}>
+                    <span className={`text-xs ${selected ? 'text-cream/80' : 'text-ink-faint'}`}>
                       +{items.length - 2} lagi
                     </span>
                   )}
@@ -297,10 +299,10 @@ export default function CalendarPanel({ compact = false }) {
         {compact ? (
           <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-cream/60 px-3 py-2.5">
             <div className="min-w-0">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-ink-faint">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-faint">
                 {selectedKey === DEMO_TODAY_KEY ? 'Hari ini' : 'Jadwal hari'}
               </p>
-              <p className="mt-0.5 truncate text-[11px] font-medium text-ink">
+              <p className="mt-0.5 truncate text-xs font-medium text-ink">
                 {selectedTasks.length === 0
                   ? 'Belum ada tugas di tanggal ini.'
                   : `${selectedTasks.length} tugas · ${doneCount} selesai`}
@@ -314,7 +316,7 @@ export default function CalendarPanel({ compact = false }) {
           <>
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-ink-faint">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-faint">
                   {selectedKey === DEMO_TODAY_KEY ? 'Hari ini' : 'Jadwal hari'}
                 </p>
                 <h4 className="mt-1 font-display text-lg leading-tight text-ink">
@@ -327,7 +329,7 @@ export default function CalendarPanel({ compact = false }) {
             </div>
 
             {selectedTasks.length === 0 ? (
-              <p className="mt-3 rounded-xl border border-dashed border-line bg-cream/60 px-3 py-4 text-center text-[11px] text-ink-faint">
+              <p className="mt-3 rounded-xl border border-dashed border-line bg-cream/60 px-3 py-4 text-center text-xs text-ink-faint">
                 Belum ada tugas di tanggal ini.
               </p>
             ) : (
@@ -346,7 +348,7 @@ export default function CalendarPanel({ compact = false }) {
                         aria-hidden="true"
                         className={`flex h-4 w-4 items-center justify-center rounded-[4px] border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-lilac-400 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-paper ${
                           task.done
-                            ? 'border-mint-700 bg-mint-700 text-white'
+                            ? 'border-primary bg-primary text-on-primary'
                             : 'border-ink/25 bg-paper'
                         }`}
                       >
@@ -364,7 +366,7 @@ export default function CalendarPanel({ compact = false }) {
                       </span>
                     </label>
                     <span
-                      className={`min-w-0 text-[11.5px] leading-snug ${
+                      className={`min-w-0 text-xs leading-snug ${
                         task.done
                           ? 'text-ink-faint line-through decoration-mint-500/70'
                           : 'text-ink'
@@ -378,7 +380,7 @@ export default function CalendarPanel({ compact = false }) {
             )}
 
             {doneCount > 0 && (
-              <p className="mt-2 text-[9px] text-mint-700">{doneCount} tugas selesai di hari ini.</p>
+              <p className="mt-2 text-xs text-mint-700">{doneCount} tugas selesai di hari ini.</p>
             )}
           </>
         )}

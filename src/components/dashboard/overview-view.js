@@ -84,14 +84,16 @@ export default function OverviewView() {
       ? 'Daftarnya masih kosong. Itu juga boleh.'
       : stats.activeCount === 0
         ? 'Semua sudah beres. Waktunya rehat.'
-        : `${stats.inProgressCount} sedang dikerjakan, ${stats.notStartedCount} menunggu, ${stats.doneCount} selesai.`;
+        : `${stats.inProgressCount} sedang dikerjakan${
+            stats.deferredCount > 0 ? `, ${stats.deferredCount} ditunda` : ''
+          }, ${stats.notStartedCount} menunggu, ${stats.doneCount} selesai.`;
 
   return (
     <>
-      <section className="scene-in relative mt-5 overflow-hidden rounded-[28px] bg-ink px-6 py-8 text-cream sm:px-9 lg:px-12 lg:py-10">
-        <div className="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full border border-cream/10" />
-        <div className="pointer-events-none absolute -bottom-32 right-1/3 h-64 w-64 rounded-full bg-mint-500/10 blur-3xl" />
-        <div className="pointer-events-none absolute right-10 top-8 hidden text-mint-300/60 sm:block">
+      <section className="scene-in relative mt-5 overflow-hidden rounded-[28px] bg-inverse px-6 py-8 text-inverse-foreground sm:px-9 lg:px-12 lg:py-10">
+        <div className="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full border border-inverse-foreground/10" />
+        <div className="pointer-events-none absolute -bottom-32 right-1/3 h-64 w-64 rounded-full bg-accent-fixed/10 blur-3xl" />
+        <div className="pointer-events-none absolute right-10 top-8 hidden text-accent-fixed/60 sm:block">
           <svg viewBox="0 0 60 60" className="h-9 w-9" fill="none" aria-hidden="true">
             <path d="M30 8v44M13 17l34 26M47 17 13 43" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
           </svg>
@@ -99,33 +101,33 @@ export default function OverviewView() {
 
         <div className="relative z-10 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
           <div>
-            <p className="flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-mint-300">
-              <span className="h-px w-7 bg-mint-300/70" />
+            <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-accent-fixed">
+              <span className="h-px w-7 bg-accent-fixed/70" />
               {formatLongDay(new Date())}
             </p>
-            <h1 className="mt-4 font-display text-[2.5rem] font-medium leading-[1.02] tracking-[-0.03em] text-cream sm:text-5xl lg:text-[3.5rem]">
+            <h1 className="mt-4 font-display text-[2.5rem] font-medium leading-[1.02] tracking-[-0.03em] text-inverse-foreground sm:text-5xl lg:text-[3.5rem]">
               Halo, {firstName}.
             </h1>
-            <p className="mt-3 max-w-md text-sm leading-relaxed text-cream/65">{summary}</p>
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-inverse-muted">{summary}</p>
           </div>
 
           <div className="w-full max-w-xs lg:min-w-[240px]">
             <div className="flex items-end justify-between gap-4">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-cream/45">
+              <span className="text-xs font-semibold uppercase tracking-[0.18em] text-inverse-subtle">
                 Progres
               </span>
-              <span className="font-display text-4xl leading-none tracking-[-0.03em] text-cream lg:text-5xl">
+              <span className="font-display text-4xl leading-none tracking-[-0.03em] text-inverse-foreground lg:text-5xl">
                 {stats.progress}
-                <span className="text-lg text-cream/45">%</span>
+                <span className="text-lg text-inverse-subtle">%</span>
               </span>
             </div>
-            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-cream/15">
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-inverse-foreground/15">
               <div
-                className="h-full rounded-full bg-mint-300 transition-[width] duration-700 ease-out"
+                className="h-full rounded-full bg-accent-fixed transition-[width] duration-700 ease-out"
                 style={{ width: `${stats.progress}%` }}
               />
             </div>
-            <p className="mt-2 text-[11px] text-cream/50">
+            <p className="mt-2 text-xs text-inverse-muted">
               {stats.doneCount} dari {stats.total} tugas selesai
               {stats.overdue.length > 0 && (
                 <>
@@ -148,12 +150,12 @@ export default function OverviewView() {
           <section className="rounded-[22px] border border-line bg-paper p-5 sm:p-6">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-lilac-600">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-lilac-600">
                   Tujuh hari terakhir
                 </p>
                 <h2 className="mt-1 font-display text-xl text-ink sm:text-2xl">Ritme mencatat</h2>
               </div>
-              <span className="text-[10px] font-medium text-ink-faint">
+              <span className="text-xs font-medium text-ink-faint">
                 Tugas dibuat
               </span>
             </div>
@@ -163,14 +165,14 @@ export default function OverviewView() {
           <section className="rounded-[22px] border border-line bg-paper p-5 sm:p-6">
             <div className="flex items-end justify-between gap-4 border-b border-line pb-4">
               <div>
-                <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-mint-700">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-mint-700">
                   Fokus sekarang
                 </p>
                 <h2 className="mt-1 font-display text-xl text-ink sm:text-2xl">Hari ini</h2>
               </div>
               <Link
                 href="/dashboard/kalender"
-                className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-lilac-600 transition hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-lilac-600 transition hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400"
               >
                 Kalender
                 <Arrow />
@@ -212,13 +214,14 @@ export default function OverviewView() {
 
         <div className="space-y-5">
           <section className="rounded-[22px] border border-line bg-paper p-5">
-            <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-lilac-600">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-lilac-600">
               Distribusi
             </p>
             <h2 className="mt-1 font-display text-xl text-ink">Status tugas</h2>
             <StatusDonut
               notStarted={stats.notStartedCount}
               inProgress={stats.inProgressCount}
+              deferred={stats.deferredCount}
               done={stats.doneCount}
             />
           </section>
@@ -226,7 +229,7 @@ export default function OverviewView() {
           <section className="rounded-[22px] border border-line bg-lilac-50/70 p-5">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-lilac-600">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-lilac-600">
                   Berikutnya
                 </p>
                 <h2 className="mt-1 font-display text-xl text-ink">Jadwal terdekat</h2>
@@ -245,9 +248,9 @@ export default function OverviewView() {
 
                   return (
                     <li key={todo.id} className="py-3">
-                      <p className="truncate text-[13px] font-medium text-ink">{todo.judul}</p>
-                      <p className="mt-0.5 text-[10px] text-ink-faint">{todo.deskripsi || 'Tanpa catatan'}</p>
-                      <p className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[10px] font-medium text-lilac-600">
+                      <p className="truncate text-sm font-medium text-ink">{todo.judul}</p>
+                      <p className="mt-0.5 text-xs text-ink-faint">{todo.deskripsi || 'Tanpa catatan'}</p>
+                      <p className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-xs font-medium text-lilac-600">
                         <span>Mulai {formatScheduleMoment(getTodoStartKey(todo, schedule), entry?.startTime)}</span>
                         <span className="text-ink-faint">·</span>
                         <span>Selesai {formatScheduleMoment(getTodoEndKey(todo, schedule), entry?.endTime)}</span>
@@ -262,14 +265,14 @@ export default function OverviewView() {
           <section className="rounded-[22px] border border-line bg-paper p-5">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-mint-700">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-mint-700">
                   Arsip kecil
                 </p>
                 <h2 className="mt-1 font-display text-xl text-ink">Baru selesai</h2>
               </div>
               <Link
                 href="/dashboard/tugas"
-                className="text-[11px] font-semibold text-lilac-600 transition hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400"
+                className="text-xs font-semibold text-lilac-600 transition hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400"
               >
                 Lihat
               </Link>
@@ -288,7 +291,7 @@ export default function OverviewView() {
                         <path d="m3.4 8.3 3 3 6.2-6.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
                     </span>
-                    <p className="truncate text-[12px] text-ink-faint line-through decoration-mint-500/60">
+                    <p className="truncate text-sm text-ink-faint line-through decoration-mint-500/60">
                       {todo.judul}
                     </p>
                   </li>
@@ -299,7 +302,7 @@ export default function OverviewView() {
         </div>
       </div>
 
-      <p className="mt-5 text-right text-[10px] text-ink-faint">
+      <p className="mt-5 text-right text-xs text-ink-faint">
         Ringkasan untuk {displayName}. Tanggal dan jam jadwal tersimpan di perangkat ini.
       </p>
     </>

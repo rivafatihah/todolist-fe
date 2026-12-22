@@ -1,20 +1,20 @@
-const INK = '#262927';
-const FOREST = '#3B5243';
-const SAGE = '#DCE5DE';
-const SAGE_MID = '#C7E3CC';
-const SAGE_DEEP = '#A9D3B2';
-const LILAC = '#8C6BB1';
-const LILAC_PALE = '#E6E0ED';
-const LILAC_MID = '#E1D5F0';
-const PAPER = '#FFFEFB';
-const WOOD = '#F1E7D9';
-const WOOD_DARK = '#E3D4C1';
-const TERRA = '#C97C62';
-const TERRA_PALE = '#EEC4B2';
-const SKIN = '#EFC9AA';
-const SKIN_SHADOW = '#D9A178';
-const HAIR = '#5C4638';
-const BLUSH = '#E7A58E';
+const INK = 'var(--art-ink)';
+const FOREST = 'var(--art-forest)';
+const SAGE = 'var(--art-sage)';
+const SAGE_MID = 'var(--art-sage-mid)';
+const SAGE_DEEP = 'var(--art-sage-deep)';
+const LILAC = 'var(--art-lavender)';
+const LILAC_PALE = 'var(--art-lavender-pale)';
+const LILAC_MID = 'var(--art-lavender-mid)';
+const PAPER = 'var(--art-paper)';
+const WOOD = 'var(--art-wood)';
+const WOOD_DARK = 'var(--art-wood-dark)';
+const TERRA = 'var(--art-terra)';
+const TERRA_PALE = 'var(--art-terra-pale)';
+const SKIN = 'var(--art-skin-1)';
+const SKIN_SHADOW = 'var(--art-skin-2)';
+const HAIR = 'var(--art-hair-brown)';
+const BLUSH = 'var(--art-blush)';
 
 function Sparkle({ x, y, scale = 1, delay = '0s', color = LILAC }) {
   return (
@@ -221,7 +221,7 @@ export default function TasksHeroScene({ className = '' }) {
           strokeWidth="2.2"
           strokeLinejoin="round"
         />
-        <ellipse cx="260" cy="274" rx="15" ry="4.5" fill="#6B4F3A" stroke={INK} strokeWidth="2" />
+        <ellipse cx="260" cy="274" rx="15" ry="4.5" fill="var(--art-hair-brown)" stroke={INK} strokeWidth="2" />
         <path d="M274 280h5a7 7 0 0 1 0 13h-5" stroke={INK} strokeWidth="2.2" strokeLinecap="round" />
         <path d="M248 292h24" stroke={PAPER} strokeWidth="3" strokeLinecap="round" opacity="0.7" />
       </g>

@@ -11,7 +11,6 @@ import {
   getTodoSchedule,
   getTodoStartKey,
   isTodoOverdue,
-  isTodoSchedulePastEnd,
 } from '@/lib/calendar';
 import { STATUS_META, TODO_STATUS, getTodoStatus } from '@/lib/todo-status';
 import ConfirmDialog from './confirm-dialog';
@@ -20,7 +19,7 @@ import TaskDetailDialog from './task-detail-dialog';
 import { useTaskLibrary } from './task-library-provider';
 
 const fieldClass =
-  'block w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm text-ink placeholder:text-ink-faint/70 transition focus:border-lilac-400 focus:outline-none focus:ring-2 focus:ring-lilac-200';
+  'block w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm text-ink placeholder:text-ink-faint transition focus:border-lilac-400 focus:outline-none focus:ring-2 focus:ring-lilac-200';
 
 function CalendarIcon({ className = 'h-3 w-3' }) {
   return (
@@ -111,7 +110,7 @@ function StatusMark({ status }) {
 function ActionButton({ label, onClick, disabled, tone = 'neutral', compact = false, children }) {
   const toneClass =
     tone === 'danger'
-      ? 'text-ink-faint hover:bg-rose-50 hover:text-rose-600'
+      ? 'text-ink-faint hover:bg-danger-surface hover:text-danger-text'
       : tone === 'accent'
         ? 'text-ink-faint hover:bg-lilac-50 hover:text-lilac-600'
         : 'text-ink-faint hover:bg-lilac-50 hover:text-ink';
@@ -192,16 +191,17 @@ export default function TaskItem({
   const status = getTodoStatus(todo);
   const done = status === TODO_STATUS.SELESAI;
   const inProgress = status === TODO_STATUS.SEDANG;
+  const deferred = status === TODO_STATUS.DITUNDA;
   const entry = getTodoSchedule(todo, schedule);
   const scheduled = Boolean(entry);
   const overdue = !done && isTodoOverdue(todo, schedule);
-  const uncheckLocked = done && isTodoSchedulePastEnd(todo, schedule);
+  const locked = done;
   const libraryCounts = getTodoCounts(todo.id);
   const libraryTotal = libraryCounts.attachments + libraryCounts.materials;
   const timeLabel = formatTimeLabel(entry?.startTime);
 
   function startEditing() {
-    if (isPending) return;
+    if (isPending || locked) return;
 
     const current = getTodoSchedule(todo, schedule);
 
@@ -268,7 +268,7 @@ export default function TaskItem({
   async function handleSave(event) {
     event.preventDefault();
 
-    if (isPending) return;
+    if (isPending || locked) return;
 
     const title = editJudul.trim();
 
@@ -300,6 +300,12 @@ export default function TaskItem({
   async function confirmAction() {
     if (!confirm) return;
 
+    if (confirm === 'complete') {
+      setConfirm(null);
+      await toggleTodo(todo);
+      return;
+    }
+
     if (confirm === 'delete') {
       setConfirm(null);
       await deleteTodo(todo);
@@ -312,11 +318,22 @@ export default function TaskItem({
     }
   }
 
+  function handlePrimaryStatus() {
+    if (isPending) return;
+    setTodoStatus(todo, inProgress ? TODO_STATUS.DITUNDA : TODO_STATUS.SEDANG);
+  }
+
+  const primaryStatusLabel = inProgress
+    ? `Tunda "${todo.judul}"`
+    : deferred
+      ? `Lanjutkan "${todo.judul}"`
+      : `Mulai mengerjakan "${todo.judul}"`;
+
   const titleContent = (
     <>
       <span
         className={`block font-medium leading-snug transition-colors ${
-          compact ? 'text-sm' : 'text-[15px]'
+          compact ? 'text-sm' : 'text-base'
         } ${done ? 'text-ink-faint line-through decoration-mint-500/70' : 'text-ink'}`}
       >
         {todo.judul}
@@ -366,7 +383,7 @@ export default function TaskItem({
         />
       )}
 
-      {editing ? (
+      {editing && !locked ? (
         <form
           onSubmit={handleSave}
           noValidate
@@ -376,13 +393,13 @@ export default function TaskItem({
             <span className="flex h-6 w-6 items-center justify-center rounded-md bg-lilac-100 text-lilac-600">
               <PencilIcon />
             </span>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-lilac-600">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-lilac-600">
               Edit tugas
             </p>
           </div>
           <label
             htmlFor={`edit-judul-${todo.id}`}
-            className="mt-3 block text-[10px] font-medium uppercase tracking-[0.1em] text-ink-faint"
+            className="mt-3 block text-xs font-medium uppercase tracking-[0.1em] text-ink-faint"
           >
             Judul
           </label>
@@ -397,7 +414,7 @@ export default function TaskItem({
           />
           <label
             htmlFor={`edit-deskripsi-${todo.id}`}
-            className="mt-2 block text-[10px] font-medium uppercase tracking-[0.1em] text-ink-faint"
+            className="mt-2 block text-xs font-medium uppercase tracking-[0.1em] text-ink-faint"
           >
             Catatan (opsional)
           </label>
@@ -412,7 +429,7 @@ export default function TaskItem({
 
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             <label className="block">
-              <span className="text-[10px] font-medium uppercase tracking-[0.1em] text-ink-faint">
+              <span className="text-xs font-medium uppercase tracking-[0.1em] text-ink-faint">
                 Tanggal mulai
               </span>
               <input
@@ -423,7 +440,7 @@ export default function TaskItem({
               />
             </label>
             <label className="block">
-              <span className="text-[10px] font-medium uppercase tracking-[0.1em] text-ink-faint">
+              <span className="text-xs font-medium uppercase tracking-[0.1em] text-ink-faint">
                 Jam mulai
               </span>
               <input
@@ -435,7 +452,7 @@ export default function TaskItem({
               />
             </label>
             <label className="block">
-              <span className="text-[10px] font-medium uppercase tracking-[0.1em] text-ink-faint">
+              <span className="text-xs font-medium uppercase tracking-[0.1em] text-ink-faint">
                 Tanggal selesai
               </span>
               <input
@@ -448,7 +465,7 @@ export default function TaskItem({
               />
             </label>
             <label className="block">
-              <span className="text-[10px] font-medium uppercase tracking-[0.1em] text-ink-faint">
+              <span className="text-xs font-medium uppercase tracking-[0.1em] text-ink-faint">
                 Jam selesai
               </span>
               <input
@@ -467,20 +484,20 @@ export default function TaskItem({
           </div>
 
           {formError && (
-            <p role="alert" className="mt-2 text-[11px] font-medium text-rose-600">
+            <p role="alert" className="mt-2 text-xs font-medium text-danger-text">
               {formError}
             </p>
           )}
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <p className="max-w-xs text-[10px] leading-relaxed text-ink-faint">
+            <p className="max-w-xs text-xs leading-relaxed text-ink-faint">
               Kosongkan tanggal mulai untuk menghapus jadwal. Tanggal dan jam disimpan di perangkat ini.
             </p>
             <div className="flex gap-2">
               <button
                 type="submit"
                 disabled={isPending}
-                className="rounded-lg bg-ink px-3.5 py-1.5 text-[11px] font-semibold text-cream transition hover:bg-lilac-600 disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-lg bg-ink px-3.5 py-1.5 text-xs font-semibold text-cream transition hover:bg-lilac-600 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isPending ? 'Menyimpan...' : 'Simpan'}
               </button>
@@ -488,7 +505,7 @@ export default function TaskItem({
                 type="button"
                 onClick={cancelEditing}
                 disabled={isPending}
-                className="rounded-lg px-3.5 py-1.5 text-[11px] font-medium text-ink-soft transition hover:bg-lilac-50 hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-lg px-3.5 py-1.5 text-xs font-medium text-ink-soft transition hover:bg-lilac-50 hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Batal
               </button>
@@ -498,33 +515,33 @@ export default function TaskItem({
       ) : (
         <>
           {timeline && (
-            <span className="hidden w-12 shrink-0 pt-1 text-right text-[11px] font-semibold tabular-nums text-ink-soft sm:block">
+            <span className="hidden w-12 shrink-0 pt-1 text-right text-xs font-semibold tabular-nums text-ink-soft sm:block">
               {timeLabel || '—'}
             </span>
           )}
 
           <label
             title={
-              uncheckLocked
-                ? 'Jadwal sudah lewat; status selesai tidak bisa dibatalkan.'
+              locked
+                ? 'Tugas selesai terkunci dan tidak bisa dibuka kembali.'
                 : undefined
             }
             className={`relative mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center ${
-              uncheckLocked ? 'cursor-not-allowed' : 'cursor-pointer'
+              locked ? 'cursor-not-allowed' : 'cursor-pointer'
             }`}
           >
             <input
               type="checkbox"
               checked={done}
               onChange={() => {
-                if (isPending || uncheckLocked) return;
-                toggleTodo(todo);
+                if (isPending || locked) return;
+                setConfirm('complete');
               }}
-              disabled={isPending || uncheckLocked}
+              disabled={isPending || locked}
               aria-label={
-                uncheckLocked
-                  ? `Jadwal "${todo.judul}" sudah lewat; status selesai tidak bisa dibatalkan`
-                  : `Tandai "${todo.judul}" sebagai ${done ? 'belum selesai' : 'selesai'}`
+                locked
+                  ? `Tugas "${todo.judul}" sudah selesai dan terkunci`
+                  : `Tandai "${todo.judul}" selesai`
               }
               className="peer sr-only"
             />
@@ -532,9 +549,9 @@ export default function TaskItem({
               aria-hidden="true"
               className={`flex h-[18px] w-[18px] items-center justify-center rounded-[5px] border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-lilac-400 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-cream ${
                 done
-                  ? 'border-mint-700 bg-mint-700 text-white'
+                  ? 'border-primary bg-primary text-on-primary'
                   : 'border-ink/30 bg-paper group-hover:border-ink/50'
-              } ${uncheckLocked ? 'opacity-60' : ''}`}
+              }`}
             >
               {done && (
                 <svg viewBox="0 0 16 16" className="task-check h-3 w-3" fill="none">
@@ -567,20 +584,13 @@ export default function TaskItem({
                 <div className="min-w-0 flex-1">{titleContent}</div>
               )}
 
-              <div className="flex shrink-0 items-center gap-0.5">
+              <div className="flex shrink-0 items-center gap-1">
                 {showActions && !expanded && (
                   <>
-                    {!done && (
+                    {!done && !expandable && (
                       <ActionButton
-                        label={
-                          inProgress
-                            ? `Tandai "${todo.judul}" belum dikerjakan`
-                            : `Mulai mengerjakan "${todo.judul}"`
-                        }
-                        onClick={() => {
-                          if (isPending) return;
-                          setTodoStatus(todo, inProgress ? TODO_STATUS.BELUM : TODO_STATUS.SEDANG);
-                        }}
+                        label={primaryStatusLabel}
+                        onClick={handlePrimaryStatus}
                         disabled={isPending}
                         tone="accent"
                         compact={compact}
@@ -588,14 +598,16 @@ export default function TaskItem({
                         {inProgress ? <PauseIcon /> : <PlayIcon />}
                       </ActionButton>
                     )}
-                    <ActionButton
-                      label={`Edit "${todo.judul}"`}
-                      onClick={startEditing}
-                      disabled={isPending}
-                      compact={compact}
-                    >
-                      <PencilIcon />
-                    </ActionButton>
+                    {!locked && (
+                      <ActionButton
+                        label={`Edit "${todo.judul}"`}
+                        onClick={startEditing}
+                        disabled={isPending}
+                        compact={compact}
+                      >
+                        <PencilIcon />
+                      </ActionButton>
+                    )}
                     <ActionButton
                       label={`Hapus "${todo.judul}"`}
                       onClick={() => {
@@ -611,31 +623,40 @@ export default function TaskItem({
                 )}
 
                 {expandable && (
-                  <ActionButton
-                    label={`${expanded ? 'Tutup' : 'Buka'} detail "${todo.judul}"`}
+                  <button
+                    type="button"
                     onClick={() => setExpanded((value) => !value)}
                     disabled={isPending}
-                    compact={compact}
+                    aria-expanded={expanded}
+                    aria-controls={panelId}
+                    aria-label={`${expanded ? 'Tutup' : 'Buka'} detail "${todo.judul}"`}
+                    title={`${expanded ? 'Tutup' : 'Buka'} detail tugas`}
+                    className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-md border px-2 text-[11px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-50 ${
+                      expanded
+                        ? 'border-lilac-300 bg-lilac-50 text-lilac-600'
+                        : 'border-line bg-paper text-ink-soft hover:border-lilac-300 hover:bg-lilac-50 hover:text-lilac-600'
+                    }`}
                   >
+                    <span>{expanded ? 'Tutup' : 'Detail'}</span>
                     <ChevronIcon
                       className={`h-3.5 w-3.5 transition-transform ${expanded ? 'rotate-180' : ''}`}
                     />
-                  </ActionButton>
+                  </button>
                 )}
               </div>
             </div>
 
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-ink-faint">
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-faint">
               <span
-                className={`inline-flex items-center gap-1.5 ${overdue ? 'font-medium text-rose-600' : ''}`}
+                className={`inline-flex items-center gap-1.5 ${overdue ? 'font-medium text-danger-text' : ''}`}
                 title={overdue ? 'Jadwal tugas ini sudah lewat' : undefined}
               >
                 <CalendarIcon />
                 {scheduleLabel(todo, schedule, !timeline)}
               </span>
-              <span aria-hidden="true" className="text-ink-faint/50">·</span>
+              <span aria-hidden="true" className="text-ink-faint">·</span>
               <StatusMark status={status} />
-              <span aria-hidden="true" className="text-ink-faint/50">·</span>
+              <span aria-hidden="true" className="text-ink-faint">·</span>
               <button
                 type="button"
                 onClick={() => {
@@ -661,32 +682,40 @@ export default function TaskItem({
                 className="mt-3 rounded-xl border border-line bg-cream/60 p-3.5"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-lilac-600">
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-lilac-600">
                     Jadwal
                   </p>
                   {overdue && (
-                    <span className="text-[10px] font-medium text-rose-600">Lewat jadwal</span>
+                    <span className="text-xs font-medium text-danger-text">Lewat jadwal</span>
                   )}
                 </div>
+
+                {locked && (
+                  <p className="mt-2 rounded-lg border border-mint-200 bg-mint-50 px-3 py-2 text-xs leading-relaxed text-mint-700">
+                    Tugas selesai terkunci. Materi &amp; lampiran hanya bisa dilihat.
+                  </p>
+                )}
 
                 {entry ? (
                   <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2.5">
                     {scheduleRows.map((row) => (
                       <div key={row.label}>
-                        <dt className="text-[9px] font-medium uppercase tracking-[0.1em] text-ink-faint">
+                        <dt className="text-xs font-medium uppercase tracking-[0.1em] text-ink-faint">
                           {row.label}
                         </dt>
-                        <dd className="mt-0.5 text-[11px] font-medium text-ink">{row.value}</dd>
+                        <dd className="mt-0.5 text-xs font-medium text-ink">{row.value}</dd>
                       </div>
                     ))}
                   </dl>
                 ) : (
-                  <p className="mt-1.5 text-[11px] leading-relaxed text-ink-soft">
-                    Belum dijadwalkan. Tekan Edit untuk mengatur tanggal dan jam.
+                  <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">
+                    {locked
+                      ? 'Tugas selesai tanpa jadwal.'
+                      : 'Belum dijadwalkan. Tekan Edit untuk mengatur tanggal dan jam.'}
                   </p>
                 )}
 
-                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line/80 pt-2.5 text-[11px] text-ink-soft">
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line/80 pt-2.5 text-xs text-ink-soft">
                   <span>
                     Materi <span className="tabular-nums">{libraryCounts.materials}</span>
                   </span>
@@ -707,32 +736,31 @@ export default function TaskItem({
                   {!done && (
                     <button
                       type="button"
-                      onClick={() => {
-                        if (isPending) return;
-                        setTodoStatus(todo, inProgress ? TODO_STATUS.BELUM : TODO_STATUS.SEDANG);
-                      }}
+                      onClick={handlePrimaryStatus}
                       disabled={isPending}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-ink px-3 py-1.5 text-[11px] font-semibold text-cream transition hover:bg-lilac-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-60"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-ink px-3 py-1.5 text-xs font-semibold text-cream transition hover:bg-lilac-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {inProgress ? <PauseIcon /> : <PlayIcon />}
-                      {inProgress ? 'Tunda' : 'Mulai'}
+                      {inProgress ? 'Tunda' : deferred ? 'Lanjutkan' : 'Mulai'}
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={startEditing}
-                    disabled={isPending}
-                    className="rounded-lg border border-line bg-paper px-3 py-1.5 text-[11px] font-semibold text-ink-soft transition hover:border-lilac-300 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    Edit
-                  </button>
+                  {!locked && (
+                    <button
+                      type="button"
+                      onClick={startEditing}
+                      disabled={isPending}
+                      className="rounded-lg border border-line bg-paper px-3 py-1.5 text-xs font-semibold text-ink-soft transition hover:border-lilac-300 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      Edit
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
                       if (!isPending) setConfirm('delete');
                     }}
                     disabled={isPending}
-                    className="rounded-lg px-3 py-1.5 text-[11px] font-semibold text-rose-600 transition hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="rounded-lg px-3 py-1.5 text-xs font-semibold text-danger-text transition hover:bg-danger-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-danger disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     Hapus
                   </button>
@@ -747,6 +775,14 @@ export default function TaskItem({
         open={detailOpen}
         todo={todo}
         onClose={() => setDetailOpen(false)}
+      />
+      <ConfirmDialog
+        open={confirm === 'complete'}
+        title="Tandai tugas ini selesai?"
+        description={`"${todo.judul}" akan dikunci: tidak bisa diedit, dibuka kembali, atau diubah materi & lampirannya. Kamu masih bisa menghapusnya.`}
+        confirmLabel="Tandai selesai"
+        onConfirm={confirmAction}
+        onCancel={() => setConfirm(null)}
       />
       <ConfirmDialog
         open={confirm === 'delete'}

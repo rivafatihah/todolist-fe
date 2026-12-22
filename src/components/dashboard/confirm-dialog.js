@@ -27,7 +27,7 @@ export default function ConfirmDialog({
       <div className="p-5 sm:p-6">
         <span
           className={`flex h-10 w-10 items-center justify-center rounded-full ${
-            danger ? 'bg-rose-100 text-rose-700' : 'bg-lilac-100 text-lilac-600'
+            danger ? 'bg-danger-soft text-danger-text' : 'bg-lilac-100 text-lilac-600'
           }`}
         >
           {danger ? (
@@ -66,7 +66,7 @@ export default function ConfirmDialog({
             onClick={onConfirm}
             className={`rounded-full px-4 py-2.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-paper ${
               danger
-                ? 'bg-rose-600 text-white hover:bg-rose-700 focus-visible:ring-rose-300'
+                ? 'bg-danger text-on-danger hover:bg-danger-hover focus-visible:ring-danger'
                 : 'bg-ink text-cream hover:bg-lilac-600 focus-visible:ring-lilac-400'
             }`}
           >

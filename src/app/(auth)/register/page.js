@@ -7,7 +7,7 @@ import { apiRequest } from '@/lib/api';
 import { useSession } from '@/lib/session';
 
 const inputClass =
-  'block w-full rounded-xl border border-line bg-cream/60 px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-faint/70 transition focus:border-lilac-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-lilac-200';
+  'block w-full rounded-xl border border-line bg-cream/60 px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-faint transition focus:border-lilac-400 focus:bg-paper focus:outline-none focus:ring-2 focus:ring-lilac-200';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -89,7 +89,7 @@ export default function RegisterPage() {
   return (
     <div className="auth-card animate-rise">
       <div className="mb-6">
-        <p className="flex items-center gap-2.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-lilac-600">
+        <p className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.2em] text-lilac-600">
           <span className="h-px w-6 bg-lilac-400" />
           Akun baru
         </p>
@@ -105,7 +105,7 @@ export default function RegisterPage() {
         {error && (
           <div
             role="alert"
-            className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm leading-relaxed text-rose-700"
+            className="mb-4 rounded-xl border border-danger-border bg-danger-surface px-3.5 py-2.5 text-sm leading-relaxed text-danger-text"
           >
             {error}
           </div>
@@ -199,7 +199,7 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={loading || Boolean(successMsg)}
-            className="mt-1 inline-flex w-full items-center justify-center gap-2 rounded-full bg-mint-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-mint-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-1 inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition hover:bg-primary-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? 'Mendaftarkan...' : successMsg ? 'Berhasil' : 'Daftar'}
             {!loading && !successMsg && (

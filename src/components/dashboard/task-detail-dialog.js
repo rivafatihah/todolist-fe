@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react';
 import { formatFullDate, formatTimeLabel, getTodoSchedule } from '@/lib/calendar';
+import { TODO_STATUS, getTodoStatus } from '@/lib/todo-status';
 import ModalShell from './modal-shell';
 import TaskAttachments from './task-attachments';
 import TaskMaterials from './task-materials';
@@ -61,6 +62,7 @@ export default function TaskDetailDialog({ open, todo, onClose }) {
   const { getTodoCounts } = useTaskLibrary();
   const { schedule } = useDashboard();
   const [tab, setTab] = useState('materi');
+  const locked = getTodoStatus(todo) === TODO_STATUS.SELESAI;
 
   if (!todo) return null;
 
@@ -98,7 +100,7 @@ export default function TaskDetailDialog({ open, todo, onClose }) {
       <div className="p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-lilac-600">
+            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-lilac-600">
               <span className="h-px w-6 bg-lilac-400" />
               Ruang tugas
             </p>
@@ -108,8 +110,15 @@ export default function TaskDetailDialog({ open, todo, onClose }) {
             >
               {todo.judul}
             </h2>
-            <p id={descriptionId} className="mt-1.5 text-[11px] leading-relaxed text-ink-faint">
-              Jadwal, materi, dan lampiran di bawah tersimpan di browser ini, bukan di server.
+            {locked && (
+              <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-mint-200 bg-mint-50 px-2.5 py-1 text-xs font-semibold text-mint-700">
+                Terkunci
+              </span>
+            )}
+            <p id={descriptionId} className="mt-1.5 text-xs leading-relaxed text-ink-faint">
+              {locked
+                ? 'Tugas selesai terkunci. Materi dan lampiran hanya bisa dilihat.'
+                : 'Jadwal, materi, dan lampiran di bawah tersimpan di browser ini, bukan di server.'}
             </p>
           </div>
           <button
@@ -125,41 +134,43 @@ export default function TaskDetailDialog({ open, todo, onClose }) {
         {entry ? (
           <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl border border-line bg-cream/50 p-3.5">
             <div>
-              <dt className="text-[9px] font-medium uppercase tracking-[0.12em] text-ink-faint">
+              <dt className="text-xs font-medium uppercase tracking-[0.12em] text-ink-faint">
                 Tanggal mulai
               </dt>
-              <dd className="mt-0.5 text-[11px] font-medium text-ink">
+              <dd className="mt-0.5 text-xs font-medium text-ink">
                 {formatFullDate(entry.startDate)}
               </dd>
             </div>
             <div>
-              <dt className="text-[9px] font-medium uppercase tracking-[0.12em] text-ink-faint">
+              <dt className="text-xs font-medium uppercase tracking-[0.12em] text-ink-faint">
                 Jam mulai
               </dt>
-              <dd className="mt-0.5 text-[11px] font-medium text-ink">
+              <dd className="mt-0.5 text-xs font-medium text-ink">
                 {formatTimeLabel(entry.startTime) || '—'}
               </dd>
             </div>
             <div>
-              <dt className="text-[9px] font-medium uppercase tracking-[0.12em] text-ink-faint">
+              <dt className="text-xs font-medium uppercase tracking-[0.12em] text-ink-faint">
                 Tanggal selesai
               </dt>
-              <dd className="mt-0.5 text-[11px] font-medium text-ink">
+              <dd className="mt-0.5 text-xs font-medium text-ink">
                 {formatFullDate(entry.endDate)}
               </dd>
             </div>
             <div>
-              <dt className="text-[9px] font-medium uppercase tracking-[0.12em] text-ink-faint">
+              <dt className="text-xs font-medium uppercase tracking-[0.12em] text-ink-faint">
                 Jam selesai
               </dt>
-              <dd className="mt-0.5 text-[11px] font-medium text-ink">
+              <dd className="mt-0.5 text-xs font-medium text-ink">
                 {formatTimeLabel(entry.endTime) || '—'}
               </dd>
             </div>
           </dl>
         ) : (
-          <p className="mt-4 rounded-xl border border-dashed border-line bg-cream/40 px-3.5 py-3 text-[11px] leading-relaxed text-ink-soft">
-            Belum dijadwalkan. Atur tanggal dan jam lewat tombol Edit pada tugas ini.
+          <p className="mt-4 rounded-xl border border-dashed border-line bg-cream/40 px-3.5 py-3 text-xs leading-relaxed text-ink-soft">
+            {locked
+              ? 'Tugas selesai tanpa jadwal.'
+              : 'Belum dijadwalkan. Atur tanggal dan jam lewat tombol Edit pada tugas ini.'}
           </p>
         )}
 
@@ -180,7 +191,7 @@ export default function TaskDetailDialog({ open, todo, onClose }) {
                 aria-selected={selected}
                 aria-controls={`${tabsId}-${item.id}-panel`}
                 onClick={() => setTab(item.id)}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 ${
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 ${
                   selected
                     ? 'bg-ink text-cream'
                     : 'text-ink-soft hover:bg-paper hover:text-ink'
@@ -189,7 +200,7 @@ export default function TaskDetailDialog({ open, todo, onClose }) {
                 {item.icon}
                 {item.label}
                 <span
-                  className={`tabular-nums ${selected ? 'text-cream/70' : 'text-ink-faint'}`}
+                  className={`tabular-nums ${selected ? 'text-cream/90' : 'text-ink-faint'}`}
                 >
                   {item.count}
                 </span>
@@ -205,9 +216,9 @@ export default function TaskDetailDialog({ open, todo, onClose }) {
           className="mt-4"
         >
           {tab === 'materi' ? (
-            <TaskMaterials todo={todo} />
+            <TaskMaterials todo={todo} readOnly={locked} />
           ) : (
-            <TaskAttachments todo={todo} />
+            <TaskAttachments todo={todo} readOnly={locked} />
           )}
         </div>
       </div>

@@ -211,7 +211,7 @@ export default function QuickAddLibrary({
           .join(' · ');
 
   return (
-    <section className="mt-3 rounded-2xl border border-line/80 bg-cream/35">
+    <section className="rounded-2xl border border-line/80 bg-cream/35">
       <button
         type="button"
         onClick={handleToggle}
@@ -228,7 +228,7 @@ export default function QuickAddLibrary({
         </span>
         <span className="flex shrink-0 items-center gap-2">
           <span
-            className={`rounded-full bg-paper/80 px-2 py-0.5 text-[10px] font-semibold ${
+            className={`rounded-full bg-paper/80 px-2 py-0.5 text-xs font-semibold ${
               itemCount > 0 ? 'text-lilac-700' : 'text-ink-faint'
             }`}
           >
@@ -245,16 +245,16 @@ export default function QuickAddLibrary({
       {open && (
         <div id={sectionId} className="border-t border-line/70 px-3.5 pb-3.5 pt-3.5">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-faint">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-faint">
               Materi
             </p>
-            <span className="text-[10px] font-medium text-ink-faint">
+            <span className="text-xs font-medium text-ink-faint">
               {materials.length}/{MATERIAL_LIMITS.perTodo}
             </span>
           </div>
 
           {materials.length === 0 ? (
-            <p className="mt-2 text-[11px] leading-relaxed text-ink-faint">
+            <p className="mt-2 text-xs leading-relaxed text-ink-faint">
               Belum ada materi. Tambahkan catatan pendukung untuk tugas ini.
             </p>
           ) : (
@@ -265,7 +265,7 @@ export default function QuickAddLibrary({
                   className="rounded-xl border border-line/80 bg-paper p-3"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-faint">
+                    <span className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-faint">
                       Materi {index + 1}
                     </span>
                     <button
@@ -273,7 +273,7 @@ export default function QuickAddLibrary({
                       onClick={() => removeMaterial(material.id)}
                       disabled={disabled}
                       aria-label={`Hapus materi ${index + 1}`}
-                      className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-rose-200/80 bg-rose-50/70 text-rose-600 transition hover:border-rose-300 hover:bg-rose-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-danger-border bg-danger-surface text-danger-text transition hover:border-danger hover:bg-danger-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-danger disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <TrashIcon />
                     </button>
@@ -287,7 +287,7 @@ export default function QuickAddLibrary({
                       updateMaterial(material.id, { judul: event.target.value })
                     }
                     placeholder="Judul materi (opsional)"
-                    className="mt-2 w-full rounded-lg border border-line/90 bg-cream/50 px-3 py-2 text-xs font-medium text-ink transition placeholder:text-ink-faint/75 focus:border-lilac-400 focus:bg-paper focus:outline-none focus:ring-2 focus:ring-lilac-200 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="mt-2 w-full rounded-lg border border-line/90 bg-cream/50 px-3 py-2 text-xs font-medium text-ink transition placeholder:text-ink-faint focus:border-lilac-400 focus:bg-paper focus:outline-none focus:ring-2 focus:ring-lilac-200 disabled:cursor-not-allowed disabled:opacity-60"
                   />
                   <textarea
                     value={material.isi}
@@ -298,9 +298,9 @@ export default function QuickAddLibrary({
                       updateMaterial(material.id, { isi: event.target.value })
                     }
                     placeholder="Tulis isi materi..."
-                    className="mt-2 w-full resize-y rounded-lg border border-line/90 bg-cream/50 px-3 py-2 text-xs leading-relaxed text-ink-soft transition placeholder:text-ink-faint/75 focus:border-lilac-400 focus:bg-paper focus:outline-none focus:ring-2 focus:ring-lilac-200 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="mt-2 w-full resize-y rounded-lg border border-line/90 bg-cream/50 px-3 py-2 text-xs leading-relaxed text-ink-soft transition placeholder:text-ink-faint focus:border-lilac-400 focus:bg-paper focus:outline-none focus:ring-2 focus:ring-lilac-200 disabled:cursor-not-allowed disabled:opacity-60"
                   />
-                  <p className="mt-1 text-right text-[10px] text-ink-faint">
+                  <p className="mt-1 text-right text-xs text-ink-faint">
                     {material.isi.length}/{MATERIAL_LIMITS.contentLength}
                   </p>
                 </li>
@@ -312,17 +312,17 @@ export default function QuickAddLibrary({
             type="button"
             onClick={addMaterial}
             disabled={disabled || materials.length >= MATERIAL_LIMITS.perTodo}
-            className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg border border-line/90 bg-paper px-3 py-1.5 text-[10px] font-semibold text-ink-soft transition hover:border-lilac-300 hover:bg-lilac-50 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg border border-line/90 bg-paper px-3 py-1.5 text-xs font-semibold text-ink-soft transition hover:border-lilac-300 hover:bg-lilac-50 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <PlusIcon />
             Tambah materi
           </button>
 
           <div className="mt-3.5 flex items-center justify-between gap-2">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-faint">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-faint">
               Lampiran
             </p>
-            <span className="text-[10px] font-medium text-ink-faint">
+            <span className="text-xs font-medium text-ink-faint">
               {attachments.length}/{ATTACHMENT_LIMITS.perTodo}
             </span>
           </div>
@@ -350,7 +350,7 @@ export default function QuickAddLibrary({
             <p className="text-xs font-semibold text-ink">
               Tarik & lepas file di sini
             </p>
-            <p className="mt-1 text-[10px] leading-relaxed text-ink-faint">
+            <p className="mt-1 text-xs leading-relaxed text-ink-faint">
               Gambar maks {formatFileSize(ATTACHMENT_LIMITS.imageBytes)} · file lain
               maks {formatFileSize(ATTACHMENT_LIMITS.fileBytes)} · maks{' '}
               {ATTACHMENT_LIMITS.perTodo} per tugas
@@ -359,7 +359,7 @@ export default function QuickAddLibrary({
               type="button"
               onClick={() => inputRef.current?.click()}
               disabled={disabled || attachments.length >= ATTACHMENT_LIMITS.perTodo}
-              className="mt-2.5 rounded-lg border border-line/90 bg-paper px-3 py-1.5 text-[10px] font-semibold text-ink-soft transition hover:border-lilac-300 hover:bg-lilac-50 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-2.5 rounded-lg border border-line/90 bg-paper px-3 py-1.5 text-xs font-semibold text-ink-soft transition hover:border-lilac-300 hover:bg-lilac-50 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-60"
             >
               Pilih file
             </button>
@@ -379,7 +379,7 @@ export default function QuickAddLibrary({
           </div>
 
           {error && (
-            <p role="alert" className="mt-2 text-[11px] font-medium leading-relaxed text-rose-600">
+            <p role="alert" className="mt-2 text-xs font-medium leading-relaxed text-danger-text">
               {error}
             </p>
           )}
@@ -414,7 +414,7 @@ export default function QuickAddLibrary({
                     >
                       {attachment.meta.name}
                     </p>
-                    <p className="mt-0.5 text-[10px] text-ink-faint">
+                    <p className="mt-0.5 text-xs text-ink-faint">
                       {formatFileSize(attachment.meta.size)}
                     </p>
                   </div>
@@ -423,7 +423,7 @@ export default function QuickAddLibrary({
                     onClick={() => removeAttachment(attachment.id)}
                     disabled={disabled}
                     aria-label={`Hapus "${attachment.meta.name}"`}
-                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-rose-200/80 bg-rose-50/70 text-rose-600 transition hover:border-rose-300 hover:bg-rose-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-danger-border bg-danger-surface text-danger-text transition hover:border-danger hover:bg-danger-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-danger disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <TrashIcon />
                   </button>

@@ -39,12 +39,12 @@ export default function TodayPanel() {
     <div>
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-lilac-600">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-lilac-600">
             Hari ini
           </p>
           <h3 className="mt-1 font-display text-2xl leading-tight text-ink">Minggu, 6 Desember</h3>
         </div>
-        <span className="shrink-0 rounded-full border border-mint-200 bg-mint-50 px-2.5 py-1 text-[10px] font-semibold text-mint-700">
+        <span className="shrink-0 rounded-full border border-mint-200 bg-mint-50 px-2.5 py-1 text-xs font-semibold text-mint-700">
           {done} / {tasks.length}
         </span>
       </div>
@@ -56,7 +56,7 @@ export default function TodayPanel() {
             style={{ width: `${progress}%` }}
           />
         </div>
-        <p className="mt-2 text-[10px] text-ink-faint">
+        <p className="mt-2 text-xs text-ink-faint">
           {tasks.length === 0 ? 'Belum ada tugas.' : `${progress}% tugas hari ini selesai.`}
         </p>
       </div>
@@ -76,7 +76,7 @@ export default function TodayPanel() {
                 aria-hidden="true"
                 className={`flex h-[18px] w-[18px] items-center justify-center rounded-[5px] border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-lilac-400 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-paper ${
                   task.done
-                    ? 'border-mint-700 bg-mint-700 text-white'
+                    ? 'border-primary bg-primary text-on-primary'
                     : 'border-ink/25 bg-paper'
                 }`}
               >
@@ -85,7 +85,7 @@ export default function TodayPanel() {
             </label>
             <span className="min-w-0 flex-1">
               <span
-                className={`block text-[13px] font-medium leading-snug transition-colors ${
+                className={`block text-sm font-medium leading-snug transition-colors ${
                   task.done
                     ? 'text-ink-faint line-through decoration-mint-500/70'
                     : 'text-ink'
@@ -93,13 +93,13 @@ export default function TodayPanel() {
               >
                 {task.title}
               </span>
-              <span className="mt-0.5 block text-[10px] text-ink-faint">{task.meta}</span>
+              <span className="mt-0.5 block text-xs text-ink-faint">{task.meta}</span>
             </span>
           </li>
         ))}
       </ul>
 
-      <p className="mt-3 border-t border-dashed border-line pt-3 text-[10px] leading-relaxed text-ink-faint">
+      <p className="mt-3 border-t border-dashed border-line pt-3 text-xs leading-relaxed text-ink-faint">
         Pratinjau saja. Tambah dan atur tugas setelah masuk ke dashboard.
       </p>
     </div>

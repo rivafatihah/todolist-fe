@@ -25,13 +25,14 @@ src/
       layout.js        # provider + shell dashboard
       page.js          # ringkasan: KPI, grafik, jadwal hari ini
       tugas/page.js    # daftar tugas, pencarian, filter, sortir
-      kalender/page.js # kalender bulanan + panel hari
+      tugas/baru/page.js # form tambah tugas halaman penuh
+      kalender/page.js # kalender bulanan + popup detail tanggal
       profil/page.js   # nama tampilan lokal & ringkasan akun
     icon.svg
   components/
     brand/Logo.js
     dashboard/         # provider, shell, view, task item, modal, popup overdue, chart,
-                       # dialog materi & lampiran, draft materi & lampiran pada form tambah tugas
+                       # dialog materi & lampiran, popup detail tanggal, form tambah tugas
     landing/           # navbar, preview produk, panel, reveal, ilustrasi hero
   lib/
     api.js             # wrapper fetch + ApiError
@@ -50,8 +51,9 @@ src/
 | `/login`            | Masuk ke akun                                   |
 | `/register`         | Registrasi akun baru                            |
 | `/dashboard`        | Ringkasan: KPI, grafik aktivitas, jadwal hari ini |
-| `/dashboard/tugas`  | Daftar tugas: tambah (termasuk materi & lampiran), cari, filter status, edit tanggal/jam, materi & lampiran, hapus |
-| `/dashboard/kalender` | Kalender bulanan dan tugas per tanggal/jam   |
+| `/dashboard/tugas`  | Daftar tugas: cari, filter status, edit tanggal/jam, materi & lampiran, hapus |
+| `/dashboard/tugas/baru` | Form tambah tugas halaman penuh (semua field, materi & lampiran); setelah simpan/batal kembali ke halaman asal |
+| `/dashboard/kalender` | Kalender bulanan dan tugas per tanggal/jam; klik tanggal membuka popup detail dengan CTA ke form tambah |
 | `/dashboard/profil` | Nama tampilan lokal, statistik, hapus akun, keluar akun |
 
 ## Prasyarat
@@ -138,10 +140,11 @@ Buka `http://localhost:3001`. Landing page ada di `/`, aplikasi to-do di `/dashb
 - Login dan register punya tombol mata untuk menampilkan/menyembunyikan password.
 - Respons `401`/`403` otomatis menghapus sesi dan mengarahkan ke halaman login.
 - **Jadwal** (`kiroku:schedule:<userId>`) berisi tanggal mulai, jam mulai, tanggal selesai, dan jam selesai; disimpan di `localStorage`, per akun dan per perangkat. Data lama berbentuk satu tanggal otomatis dimigrasikan saat dibaca. **Nama tampilan** (`kiroku:profile:<userId>`) juga disimpan lokal. Keduanya belum tersinkron antar-perangkat karena backend belum menyediakan kolom jadwal atau endpoint profil.
-- Setiap tugas punya status `belum_dikerjakan`, `sedang_dikerjakan`, atau `selesai_dikerjakan`. Tombol **Mulai**/**Tunda** di baris tugas mengubah status secara manual (bukan otomatis), sedangkan checkbox menandai selesai. Ringkasan, Tugas, dan Kalender menampilkan ketiganya (chip, filter, section, donut, dan titik kalender). Data lama tanpa `status` dibaca dari `is_done`.
+- Setiap tugas punya status `belum_dikerjakan`, `sedang_dikerjakan`, atau `selesai_dikerjakan`. Tombol **Mulai**/**Tunda** di baris tugas mengubah status secara manual (bukan otomatis), sedangkan checkbox menandai selesai setelah dialog konfirmasi. Ringkasan, Tugas, dan Kalender menampilkan ketiganya (chip, filter, section, donut, dan titik kalender). Data lama tanpa `status` dibaca dari `is_done`.
 - Tugas dengan rentang tanggal tampil di setiap tanggal dalam rentang pada Kalender dan Ringkasan. Tugas yang melewati waktu selesai dan belum selesai memunculkan popup + toast sekali per hari per tugas; status “sudah dilihat” disimpan di `kiroku:overdue:<userId>`.
 - **Materi & lampiran** per tugas bisa ditambahkan langsung saat membuat tugas lewat section **Materi & lampiran (opsional)** di form tambah tugas (collapsible, mendukung banyak materi sekaligus), atau menyusul lewat tombol di baris tugas. Materi berupa catatan teks (maksimal 20 per tugas), sedangkan lampiran menerima gambar dan dokumen (maksimal 5 per tugas; gambar ≤5MB, file lain ≤10MB). Draft materi/lampiran baru disimpan setelah tugas berhasil dibuat; jika penyimpanan draft gagal, tugas tetap ada dan sisanya bisa dilengkapi lewat dialog detail. Keduanya disimpan di **IndexedDB** browser (`kiroku-library`), bukan di server, sehingga hanya tersedia di perangkat ini dan ikut terhapus bila data situs dibersihkan.
-- Uncheck tugas selesai mengembalikan status ke **belum dikerjakan** dan memunculkan toast **Urungkan** selama ±6 detik. Jika jadwal tugas sudah lewat, checkbox dibekukan dan status selesai tidak bisa dibatalkan. Hapus tugas tetap memakai modal konfirmasi, lalu penghapusan ditunda ±6,5 detik agar bisa diurungkan; reload/logout sebelum batas waktu membatalkan penghapusan dan tugas beserta jadwalnya tetap utuh. Jadwal lokal dan materi/lampiran baru dihapus setelah DELETE berhasil. Hapus jadwal masih memakai modal konfirmasi.
+- Tugas yang sudah berstatus selesai (kapan pun, termasuk yang belum lewat jadwal) dikunci: checkbox tidak bisa dibuka kembali, tombol edit/ubah status disembunyikan dan ditolak provider, serta materi & lampiran hanya bisa dilihat/diunduh (tanpa tambah, edit, atau hapus). Tugas selesai tetap bisa dihapus. Tugas belum selesai yang lewat jadwal tetap bisa diedit atau dijadwalkan ulang. Penandaan selesai selalu melalui dialog konfirmasi karena sifatnya final. Hapus tugas memakai modal konfirmasi, lalu penghapusan ditunda ±6,5 detik agar bisa diurungkan; reload/logout sebelum batas waktu membatalkan penghapusan dan tugas beserta jadwalnya tetap utuh. Jadwal lokal dan materi/lampiran baru dihapus setelah DELETE berhasil. Hapus jadwal masih memakai modal konfirmasi.
+- Form tambah tugas dibuka sebagai halaman penuh `/dashboard/tugas/baru` (dari Tugas, atau dari CTA di popup tanggal Kalender dengan `?tanggal=YYYY-MM-DD&dari=kalender`). Tombol **Batal** mempertahankan draft lewat state Activity Next.js dan kembali ke halaman asal; setelah simpan juga kembali ke halaman asal.
 - Backend belum menyediakan endpoint ubah profil/password. Email dan password bersifat read-only di halaman profil. Hapus akun tersedia lewat `DELETE /api/auth/me` dengan konfirmasi mengetik **HAPUS**; setelah berhasil, data lokal user (`kiroku:schedule/profile/overdue:<userId>`) dan materi/lampiran di IndexedDB ikut dibersihkan dan pengguna diarahkan ke halaman login.
 - Grafik aktivitas memakai `created_at`; status selesai diturunkan dari `is_done`/`status` agar data lama tetap terbaca. Tidak ada grafik waktu penyelesaian karena `completed_at` belum tersedia di backend.
 - Tema landing, auth, dan dashboard memakai token warna di `globals.css` (cream, lilac, mint) dengan font Fraunces + Geist. Animasi memakai CSS dan menghormati `prefers-reduced-motion`.

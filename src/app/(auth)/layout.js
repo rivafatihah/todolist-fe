@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Logo from '@/components/brand/Logo';
+import ThemeMenu from '@/components/theme/theme-menu';
 import {
   AsteriskDoodle,
   LeafDoodle,
@@ -21,7 +22,7 @@ export default function AuthLayout({ children }) {
         <Logo className="relative z-10 w-fit" />
 
         <div className="auth-copy relative z-10 my-auto py-8">
-          <p className="flex items-center gap-2.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-lilac-600">
+          <p className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.2em] text-lilac-600">
             <span className="h-px w-6 bg-lilac-400" />
             Tarik napas dulu
           </p>
@@ -32,7 +33,7 @@ export default function AuthLayout({ children }) {
               <ScribbleUnderline className="absolute -bottom-1.5 left-0 w-32" />
             </span>
           </h2>
-          <p className="mt-5 max-w-sm text-[13px] leading-relaxed text-ink-soft 2xl:max-w-md">
+          <p className="mt-5 max-w-sm text-sm leading-relaxed text-ink-soft 2xl:max-w-md">
             Nggak semua hal harus selesai hari ini. Catat yang paling dekat, kerjakan
             pelan-pelan, dan biarkan sisanya menunggu.
           </p>
@@ -41,7 +42,7 @@ export default function AuthLayout({ children }) {
             <p className="font-display text-base italic leading-snug text-ink">
               “Kepala itu tempat berpikir, bukan tempat menyimpan daftar.”
             </p>
-            <p className="mt-2.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-faint">
+            <p className="mt-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-ink-faint">
               Catatan dari Kiroku
             </p>
           </div>
@@ -51,21 +52,26 @@ export default function AuthLayout({ children }) {
           <NoteStackDoodle className="absolute bottom-0 right-8 w-24 -rotate-3" />
         </div>
 
-        <LeafDoodle className="absolute -bottom-16 right-36 w-36 text-ink-soft/40" />
+        <LeafDoodle className="absolute -bottom-16 right-36 w-36 text-ink-soft/60" />
       </aside>
 
       <div className="flex min-h-screen flex-col">
         <div className="flex items-center justify-between gap-4 px-5 py-5 sm:px-8">
           <Logo className="w-fit lg:hidden" />
-          <Link
-            href="/"
-            className="ml-auto inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-ink-soft transition hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400"
-          >
-            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden="true">
-              <path d="M13 8H4M7.5 4.5 4 8l3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            Kembali ke beranda
-          </Link>
+          <div className="ml-auto flex items-center gap-2 sm:gap-3">
+            <ThemeMenu />
+            <Link
+              href="/"
+              aria-label="Kembali ke beranda"
+              title="Kembali ke beranda"
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper/60 px-2.5 py-2 text-xs font-medium text-ink-soft transition hover:border-ink/20 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 sm:px-3"
+            >
+              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden="true">
+                <path d="M13 8H4M7.5 4.5 4 8l3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span className="hidden sm:inline">Kembali ke beranda</span>
+            </Link>
+          </div>
         </div>
 
         <main className="flex flex-1 items-center justify-center px-5 pb-12 pt-2 sm:px-8 lg:px-10 lg:py-12">

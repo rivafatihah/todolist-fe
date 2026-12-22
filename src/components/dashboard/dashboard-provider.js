@@ -5,15 +5,16 @@ import { useRouter } from 'next/navigation';
 import { apiRequest, isAuthError } from '@/lib/api';
 import { clearSession, useSession } from '@/lib/session';
 import {
+  persistDeferredStatuses,
   persistProfileName,
   persistSchedule,
+  readDeferredStatuses,
   readProfileName,
   readSchedule,
 } from '@/lib/local-store';
 import {
   isTodoOnDate,
   isTodoOverdue,
-  isTodoSchedulePastEnd,
   normalizeScheduleEntry,
   todayKey,
 } from '@/lib/calendar';
@@ -25,17 +26,24 @@ const DashboardContext = createContext(null);
 const TOAST_DURATION_MS = 3600;
 const UNDO_WINDOW_MS = 6000;
 const DELETE_COMMIT_MS = 6500;
-const VALID_STATUSES = [TODO_STATUS.BELUM, TODO_STATUS.SEDANG, TODO_STATUS.SELESAI];
+const VALID_STATUSES = [
+  TODO_STATUS.BELUM,
+  TODO_STATUS.SEDANG,
+  TODO_STATUS.DITUNDA,
+  TODO_STATUS.SELESAI,
+];
 
 const emptyStats = {
   active: [],
   notStarted: [],
   inProgress: [],
+  deferred: [],
   done: [],
   total: 0,
   activeCount: 0,
   notStartedCount: 0,
   inProgressCount: 0,
+  deferredCount: 0,
   doneCount: 0,
   progress: 0,
   scheduledToday: [],
@@ -66,6 +74,16 @@ function normalizeTimeField(value) {
   const trimmed = String(value).trim();
   if (!trimmed) return null;
   return trimmed.length >= 5 ? trimmed.slice(0, 8) : trimmed;
+}
+
+function applyDeferredStatus(todo, deferredStatuses) {
+  if (!todo || !deferredStatuses[String(todo.id)]) return todo;
+
+  return {
+    ...todo,
+    status: TODO_STATUS.DITUNDA,
+    is_done: 0,
+  };
 }
 
 export default function DashboardProvider({ children }) {
@@ -130,6 +148,7 @@ function AuthenticatedDashboardProvider({ session, children }) {
   const pendingToastRef = useRef(null);
   const pendingDeletesRef = useRef(new Map());
   const deleteTimerRef = useRef(null);
+  const deferredRef = useRef(readDeferredStatuses(user));
 
   const handleAuthError = useCallback(
     (err) => {
@@ -160,7 +179,22 @@ function AuthenticatedDashboardProvider({ session, children }) {
         const data = await fetchTodos(controller.signal);
 
         if (!controller.signal.aborted) {
-          setTodos(data);
+          const activeOverrides = deferredRef.current;
+          const nextOverrides = {};
+          const merged = data.map((todo) => {
+            const id = String(todo.id);
+
+            if (activeOverrides[id]) {
+              nextOverrides[id] = true;
+              return applyDeferredStatus(todo, activeOverrides);
+            }
+
+            return todo;
+          });
+
+          deferredRef.current = nextOverrides;
+          persistDeferredStatuses(user, nextOverrides);
+          setTodos(merged);
           setError('');
           pruneUserLibrary(user, data.map((item) => item.id)).catch(() => {});
         }
@@ -281,7 +315,40 @@ function AuthenticatedDashboardProvider({ session, children }) {
       return next;
     });
   }
-async function createTodo({
+
+  function setDeferredOverride(id, value) {
+    const key = String(id);
+    const next = { ...deferredRef.current };
+
+    if (value) {
+      next[key] = true;
+    } else {
+      delete next[key];
+    }
+
+    deferredRef.current = next;
+    persistDeferredStatuses(user, next);
+  }
+
+  function clearDeferredOverrides(ids) {
+    const next = { ...deferredRef.current };
+    let changed = false;
+
+    for (const id of ids) {
+      const key = String(id);
+      if (key in next) {
+        delete next[key];
+        changed = true;
+      }
+    }
+
+    if (!changed) return;
+
+    deferredRef.current = next;
+    persistDeferredStatuses(user, next);
+  }
+
+  async function createTodo({
     judul,
     deskripsi = '',
     status = TODO_STATUS.BELUM,
@@ -309,18 +376,20 @@ async function createTodo({
       ? normalizeTimeField(jam_selesai ?? endTime)
       : null;
     const resolvedStatus = status || TODO_STATUS.BELUM;
+    const deferredStatus = resolvedStatus === TODO_STATUS.DITUNDA;
+    const backendStatus = deferredStatus ? TODO_STATUS.BELUM : resolvedStatus;
 
     setError('');
 
     const payload = {
       judul: title,
       deskripsi: deskripsi ? String(deskripsi).trim() || null : null,
-      status: resolvedStatus,
+      status: backendStatus,
       tanggal_mulai: resolvedStartDate,
       tanggal_selesai: resolvedEndDate,
       jam_mulai: resolvedStartTime,
       jam_selesai: resolvedEndTime,
-      is_done: resolvedStatus === TODO_STATUS.SELESAI,
+      is_done: backendStatus === TODO_STATUS.SELESAI,
     };
 
     let requestBody = payload;
@@ -346,11 +415,16 @@ async function createTodo({
       let created = res?.data;
 
       if (created) {
+        if (deferredStatus) setDeferredOverride(created.id, true);
+        created = applyDeferredStatus(created, deferredRef.current);
         setTodos((prev) => [created, ...prev]);
       } else {
         const data = await fetchTodos();
-        setTodos(data);
-        created = data[0] || null;
+        const newest = data[0] || null;
+
+        if (deferredStatus && newest) setDeferredOverride(newest.id, true);
+        setTodos(data.map((item) => applyDeferredStatus(item, deferredRef.current)));
+        created = newest ? applyDeferredStatus(newest, deferredRef.current) : null;
       }
 
       if (created?.id && resolvedStartDate) {
@@ -362,7 +436,13 @@ async function createTodo({
         });
       }
 
-      notify(resolvedStartDate ? 'Tugas dan jadwal ditambahkan.' : 'Tugas ditambahkan.');
+      notify(
+        deferredStatus
+          ? 'Tugas ditambahkan dengan status Ditunda.'
+          : resolvedStartDate
+            ? 'Tugas dan jadwal ditambahkan.'
+            : 'Tugas ditambahkan.'
+      );
       return created;
     } catch (err) {
       if (!handleAuthError(err)) {
@@ -378,6 +458,13 @@ async function createTodo({
   async function updateTodo(id, { judul, deskripsi, status, schedule: nextSchedule } = {}) {
     if (pendingIds.includes(id)) return false;
 
+    const currentTodo = todos.find((item) => item.id === id);
+    if (currentTodo && getTodoStatus(currentTodo) === TODO_STATUS.SELESAI) {
+      notify('Tugas selesai terkunci dan tidak bisa diedit.', 'error');
+      return false;
+    }
+
+    const deferredStatus = status === TODO_STATUS.DITUNDA;
     const payload = {};
 
     if (judul !== undefined) {
@@ -390,7 +477,7 @@ async function createTodo({
       payload.deskripsi = deskripsi.trim();
     }
 
-    if (status !== undefined) {
+    if (status !== undefined && !deferredStatus) {
       payload.status = status;
       payload.is_done = status === TODO_STATUS.SELESAI;
     }
@@ -411,6 +498,19 @@ async function createTodo({
         : null;
     }
 
+    if (deferredStatus && Object.keys(payload).length === 0) {
+      setDeferredOverride(id, true);
+      setTodos((prev) =>
+        prev.map((item) =>
+          item.id === id
+            ? { ...item, status: TODO_STATUS.DITUNDA, is_done: 0 }
+            : item
+        )
+      );
+      notify('Status tugas ditunda.');
+      return true;
+    }
+
     setError('');
     markPending(id, true);
 
@@ -422,10 +522,17 @@ async function createTodo({
           body: payload,
         });
 
+        if (status !== undefined) {
+          setDeferredOverride(id, deferredStatus);
+        }
+
         setTodos((prev) =>
           prev.map((item) =>
             item.id === id
-              ? res?.data || { ...item, ...payload }
+              ? applyDeferredStatus(
+                  res?.data || { ...item, ...payload },
+                  deferredRef.current
+                )
               : item
           )
         );
@@ -456,16 +563,26 @@ async function createTodo({
       return false;
     }
 
-    const currentStatus = getTodoStatus(todo);
+    const currentTodo = todos.find((item) => item.id === todo.id) || todo;
+    const currentStatus = getTodoStatus(currentTodo);
     if (currentStatus === nextStatus) return true;
 
-    if (
-      currentStatus === TODO_STATUS.SELESAI &&
-      nextStatus !== TODO_STATUS.SELESAI &&
-      isTodoSchedulePastEnd(todo, schedule)
-    ) {
-      notify('Jadwal sudah lewat; status selesai tidak bisa dibatalkan.', 'error');
+    if (currentStatus === TODO_STATUS.SELESAI && nextStatus !== TODO_STATUS.SELESAI) {
+      notify('Tugas selesai terkunci dan tidak bisa dibuka kembali.', 'error');
       return false;
+    }
+
+    if (nextStatus === TODO_STATUS.DITUNDA) {
+      setDeferredOverride(todo.id, true);
+      setTodos((prev) =>
+        prev.map((item) =>
+          item.id === todo.id
+            ? { ...item, status: TODO_STATUS.DITUNDA, is_done: 0 }
+            : item
+        )
+      );
+      notify('Status tugas ditunda.');
+      return true;
     }
 
     setError('');
@@ -479,6 +596,7 @@ async function createTodo({
         body: { is_done: nextDone, status: nextStatus },
       });
 
+      setDeferredOverride(todo.id, false);
       setTodos((prev) =>
         prev.map((item) =>
           item.id === todo.id
@@ -501,12 +619,7 @@ async function createTodo({
     }
   }
 
-  async function setTodoDone(
-    todo,
-    nextDone,
-    { undoable = true, successMessage = '' } = {}
-  ) {
-    const wasDone = getTodoStatus(todo) === TODO_STATUS.SELESAI;
+  async function setTodoDone(todo, nextDone, { successMessage = '' } = {}) {
     const ok = await setTodoStatus(
       todo,
       nextDone ? TODO_STATUS.SELESAI : TODO_STATUS.BELUM
@@ -514,23 +627,7 @@ async function createTodo({
 
     if (!ok) return false;
 
-    if (undoable && wasDone && !nextDone) {
-      notify('Status selesai dibatalkan.', 'success', {
-        actionLabel: 'Urungkan',
-        duration: UNDO_WINDOW_MS,
-        onAction: () =>
-          setTodoDone(
-            { ...todo, is_done: 0, status: TODO_STATUS.BELUM },
-            true,
-            {
-              undoable: false,
-              successMessage: 'Status selesai dikembalikan.',
-            }
-          ),
-      });
-    } else if (successMessage) {
-      notify(successMessage);
-    }
+    if (successMessage) notify(successMessage);
 
     return true;
   }
@@ -545,7 +642,7 @@ async function createTodo({
     setTodos((prev) => {
       const existing = new Set(prev.map((item) => item.id));
       const restored = items
-        .map((item) => item.todo)
+        .map((item) => applyDeferredStatus(item.todo, deferredRef.current))
         .filter((todo) => !existing.has(todo.id));
 
       return restored.length ? [...restored, ...prev] : prev;
@@ -599,6 +696,8 @@ async function createTodo({
     });
 
     if (deletedIds.length) {
+      clearDeferredOverrides(deletedIds);
+
       setSchedule((prev) => {
         const next = { ...prev };
         let changed = false;
@@ -683,6 +782,7 @@ async function createTodo({
   const stats = useMemo(() => {
     const notStarted = [];
     const inProgress = [];
+    const deferred = [];
     const done = [];
 
     for (const todo of todos) {
@@ -690,6 +790,8 @@ async function createTodo({
 
       if (status === TODO_STATUS.SEDANG) {
         inProgress.push(todo);
+      } else if (status === TODO_STATUS.DITUNDA) {
+        deferred.push(todo);
       } else if (status === TODO_STATUS.SELESAI) {
         done.push(todo);
       } else {
@@ -697,7 +799,7 @@ async function createTodo({
       }
     }
 
-    const active = [...inProgress, ...notStarted];
+    const active = [...inProgress, ...deferred, ...notStarted];
     const total = todos.length;
     const today = todayKey();
     const scheduledToday = todos.filter((todo) => isTodoOnDate(todo, schedule, today));
@@ -707,11 +809,13 @@ async function createTodo({
       active,
       notStarted,
       inProgress,
+      deferred,
       done,
       total,
       activeCount: active.length,
       notStartedCount: notStarted.length,
       inProgressCount: inProgress.length,
+      deferredCount: deferred.length,
       doneCount: done.length,
       progress: total > 0 ? Math.round((done.length / total) * 100) : 0,
       scheduledToday,

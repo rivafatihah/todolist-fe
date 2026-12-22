@@ -100,7 +100,14 @@ async function buildPreviewUrls(rows) {
   return urls;
 }
 
-function AttachmentActions({ attachment, busy, onPreview, onDownload, onDelete }) {
+function AttachmentActions({
+  attachment,
+  busy,
+  onPreview,
+  onDownload,
+  onDelete,
+  canDelete = true,
+}) {
   return (
     <div className="flex shrink-0 items-center gap-1">
       {attachment.kind === 'image' && (
@@ -125,30 +132,32 @@ function AttachmentActions({ attachment, busy, onPreview, onDownload, onDelete }
       >
         <DownloadIcon />
       </button>
-      <button
-        type="button"
-        onClick={() => onDelete(attachment.id)}
-        disabled={busy}
-        title="Hapus"
-        aria-label={`Hapus "${attachment.name}"`}
-        className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-rose-200/80 bg-rose-50/70 text-rose-600 transition hover:border-rose-300 hover:bg-rose-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        <TrashIcon />
-      </button>
+      {canDelete && (
+        <button
+          type="button"
+          onClick={() => onDelete(attachment.id)}
+          disabled={busy}
+          title="Hapus"
+          aria-label={`Hapus "${attachment.name}"`}
+          className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-danger-border bg-danger-surface text-danger-text transition hover:border-danger hover:bg-danger-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-danger disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <TrashIcon />
+        </button>
+      )}
     </div>
   );
 }
 
 function ConfirmDelete({ attachment, deleting, onConfirm, onCancel }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50/70 px-2.5 py-1.5">
-      <p className="text-[10px] font-medium text-rose-700">Hapus file ini?</p>
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-danger-border bg-danger-surface px-2.5 py-1.5">
+      <p className="text-xs font-medium text-danger-text">Hapus file ini?</p>
       <div className="flex gap-1.5">
         <button
           type="button"
           onClick={() => onConfirm(attachment)}
           disabled={deleting}
-          className="rounded-full bg-rose-600 px-2.5 py-1 text-[10px] font-semibold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-full bg-danger px-2.5 py-1 text-xs font-semibold text-on-danger transition hover:bg-danger-hover disabled:cursor-not-allowed disabled:opacity-60"
         >
           {deleting ? 'Menghapus...' : 'Hapus'}
         </button>
@@ -156,7 +165,7 @@ function ConfirmDelete({ attachment, deleting, onConfirm, onCancel }) {
           type="button"
           onClick={onCancel}
           disabled={deleting}
-          className="rounded-full border border-line bg-paper px-2.5 py-1 text-[10px] font-semibold text-ink-soft transition hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-full border border-line bg-paper px-2.5 py-1 text-xs font-semibold text-ink-soft transition hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
         >
           Batal
         </button>
@@ -165,7 +174,7 @@ function ConfirmDelete({ attachment, deleting, onConfirm, onCancel }) {
   );
 }
 
-export default function TaskAttachments({ todo }) {
+export default function TaskAttachments({ todo, readOnly = false }) {
   const { user, notify } = useDashboard();
   const { refreshTodoCount } = useTaskLibrary();
   const [attachments, setAttachments] = useState([]);
@@ -250,7 +259,7 @@ export default function TaskAttachments({ todo }) {
   async function handleFiles(fileList) {
     const files = Array.from(fileList || []);
 
-    if (!files.length || uploading) return;
+    if (readOnly || !files.length || uploading) return;
 
     setUploading(true);
     setError('');
@@ -321,7 +330,7 @@ export default function TaskAttachments({ todo }) {
   }
 
   async function handleDelete(attachment) {
-    if (busyId) return;
+    if (readOnly || busyId) return;
 
     setBusyId(attachment.id);
     setError('');
@@ -344,6 +353,7 @@ export default function TaskAttachments({ todo }) {
   function handleDrop(event) {
     event.preventDefault();
     setDragActive(false);
+    if (readOnly) return;
     handleFiles(event.dataTransfer?.files);
   }
 
@@ -358,54 +368,62 @@ export default function TaskAttachments({ todo }) {
 
   return (
     <div>
-      <div
-        onDragOver={(event) => {
-          event.preventDefault();
-          if (!uploading) setDragActive(true);
-        }}
-        onDragLeave={(event) => {
-          event.preventDefault();
-          setDragActive(false);
-        }}
-        onDrop={handleDrop}
-        className={`rounded-2xl border border-dashed px-4 py-5 text-center transition ${
-          dragActive
-            ? 'border-lilac-400 bg-lilac-50/80'
-            : 'border-line bg-cream/40'
-        }`}
-      >
-        <span className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-mint-100 text-mint-700">
-          <PaperclipIcon className="h-4 w-4" />
-        </span>
-        <p className="mt-2 text-xs font-semibold text-ink">
-          {uploading ? 'Menyimpan lampiran...' : 'Tarik & lepas file di sini'}
+      {readOnly && (
+        <p className="rounded-xl border border-line bg-cream/40 px-3 py-2 text-xs leading-relaxed text-ink-soft">
+          Tugas sudah selesai; lampiran terkunci dan hanya bisa dilihat atau diunduh.
         </p>
-        <p className="mt-1 text-[10px] leading-relaxed text-ink-faint">
-          Gambar maks {formatFileSize(ATTACHMENT_LIMITS.imageBytes)} · file lain maks{' '}
-          {formatFileSize(ATTACHMENT_LIMITS.fileBytes)} · maks{' '}
-          {ATTACHMENT_LIMITS.perTodo} lampiran per tugas
-        </p>
-        <button
-          type="button"
-          onClick={() => inputRef.current?.click()}
-          disabled={uploading}
-          className="mt-3 rounded-full border border-line bg-paper px-3.5 py-1.5 text-[11px] font-semibold text-ink-soft transition hover:border-lilac-300 hover:bg-lilac-50 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-60"
+      )}
+
+      {!readOnly && (
+        <div
+          onDragOver={(event) => {
+            event.preventDefault();
+            if (!uploading) setDragActive(true);
+          }}
+          onDragLeave={(event) => {
+            event.preventDefault();
+            setDragActive(false);
+          }}
+          onDrop={handleDrop}
+          className={`rounded-2xl border border-dashed px-4 py-5 text-center transition ${
+            dragActive
+              ? 'border-lilac-400 bg-lilac-50/80'
+              : 'border-line bg-cream/40'
+          }`}
         >
-          Pilih file
-        </button>
-        <input
-          ref={inputRef}
-          type="file"
-          multiple
-          accept={ATTACHMENT_ACCEPT}
-          disabled={uploading}
-          onChange={(event) => handleFiles(event.target.files)}
-          className="sr-only"
-        />
-      </div>
+          <span className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-mint-100 text-mint-700">
+            <PaperclipIcon className="h-4 w-4" />
+          </span>
+          <p className="mt-2 text-xs font-semibold text-ink">
+            {uploading ? 'Menyimpan lampiran...' : 'Tarik & lepas file di sini'}
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-ink-faint">
+            Gambar maks {formatFileSize(ATTACHMENT_LIMITS.imageBytes)} · file lain maks{' '}
+            {formatFileSize(ATTACHMENT_LIMITS.fileBytes)} · maks{' '}
+            {ATTACHMENT_LIMITS.perTodo} lampiran per tugas
+          </p>
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            disabled={uploading}
+            className="mt-3 rounded-full border border-line bg-paper px-3.5 py-1.5 text-xs font-semibold text-ink-soft transition hover:border-lilac-300 hover:bg-lilac-50 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            Pilih file
+          </button>
+          <input
+            ref={inputRef}
+            type="file"
+            multiple
+            accept={ATTACHMENT_ACCEPT}
+            disabled={uploading}
+            onChange={(event) => handleFiles(event.target.files)}
+            className="sr-only"
+          />
+        </div>
+      )}
 
       {error && (
-        <p role="alert" className="mt-3 text-[11px] font-medium text-rose-600">
+        <p role="alert" className="mt-3 text-xs font-medium text-danger-text">
           {error}
         </p>
       )}
@@ -423,8 +441,10 @@ export default function TaskAttachments({ todo }) {
         ) : attachments.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-line bg-cream/30 px-4 py-6 text-center">
             <p className="text-xs font-medium text-ink-soft">Belum ada lampiran.</p>
-            <p className="mt-1 text-[11px] leading-relaxed text-ink-faint">
-              Simpan gambar, PDF, dokumen, atau arsip pendukung tugas di sini.
+            <p className="mt-1 text-xs leading-relaxed text-ink-faint">
+              {readOnly
+                ? 'Tugas ini tidak memiliki lampiran yang tersimpan.'
+                : 'Simpan gambar, PDF, dokumen, atau arsip pendukung tugas di sini.'}
             </p>
           </div>
         ) : (
@@ -432,13 +452,13 @@ export default function TaskAttachments({ todo }) {
             {preview && (
               <div className="rounded-2xl border border-line bg-cream/40 p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="truncate text-[11px] font-semibold text-ink" title={preview.name}>
+                  <p className="truncate text-xs font-semibold text-ink" title={preview.name}>
                     {preview.name}
                   </p>
                   <button
                     type="button"
                     onClick={() => setPreviewId(null)}
-                    className="rounded-full px-2 py-1 text-[10px] font-semibold text-ink-faint transition hover:bg-paper hover:text-ink"
+                    className="rounded-full px-2 py-1 text-xs font-semibold text-ink-faint transition hover:bg-paper hover:text-ink"
                   >
                     Tutup
                   </button>
@@ -455,7 +475,7 @@ export default function TaskAttachments({ todo }) {
                     />
                   </div>
                 ) : (
-                  <p className="mt-2 text-[11px] text-ink-faint">Gambar tidak tersedia.</p>
+                  <p className="mt-2 text-xs text-ink-faint">Gambar tidak tersedia.</p>
                 )}
               </div>
             )}
@@ -484,7 +504,7 @@ export default function TaskAttachments({ todo }) {
                           className="object-cover"
                         />
                       ) : (
-                        <span className="flex h-full items-center justify-center text-[10px] text-ink-faint">
+                        <span className="flex h-full items-center justify-center text-xs text-ink-faint">
                           Memuat...
                         </span>
                       )}
@@ -492,16 +512,16 @@ export default function TaskAttachments({ todo }) {
                     <div className="space-y-2 p-2">
                       <div className="min-w-0">
                         <p
-                          className="truncate text-[11px] font-medium text-ink"
+                          className="truncate text-xs font-medium text-ink"
                           title={attachment.name}
                         >
                           {attachment.name}
                         </p>
-                        <p className="mt-0.5 text-[10px] text-ink-faint">
+                        <p className="mt-0.5 text-xs text-ink-faint">
                           {formatFileSize(attachment.size)} · {formatDate(attachment.createdAt)}
                         </p>
                       </div>
-                      {confirmId === attachment.id ? (
+                      {!readOnly && confirmId === attachment.id ? (
                         <ConfirmDelete
                           attachment={attachment}
                           deleting={busyId === attachment.id}
@@ -515,6 +535,7 @@ export default function TaskAttachments({ todo }) {
                           onPreview={setPreviewId}
                           onDownload={handleDownload}
                           onDelete={setConfirmId}
+                          canDelete={!readOnly}
                         />
                       )}
                     </div>
@@ -540,10 +561,10 @@ export default function TaskAttachments({ todo }) {
                       >
                         {attachment.name}
                       </p>
-                      <p className="mt-0.5 text-[10px] text-ink-faint">
+                      <p className="mt-0.5 text-xs text-ink-faint">
                         {formatFileSize(attachment.size)} · {formatDate(attachment.createdAt)}
                       </p>
-                      {confirmId === attachment.id && (
+                      {!readOnly && confirmId === attachment.id && (
                         <div className="mt-2">
                           <ConfirmDelete
                             attachment={attachment}
@@ -554,13 +575,14 @@ export default function TaskAttachments({ todo }) {
                         </div>
                       )}
                     </div>
-                    {confirmId !== attachment.id && (
+                    {(!readOnly || confirmId !== attachment.id) && (
                       <AttachmentActions
                         attachment={attachment}
                         busy={busyId === attachment.id}
                         onPreview={setPreviewId}
                         onDownload={handleDownload}
                         onDelete={setConfirmId}
+                        canDelete={!readOnly}
                       />
                     )}
                   </li>

@@ -1,21 +1,24 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import Logo from '@/components/brand/Logo';
+import ThemeMenu from '@/components/theme/theme-menu';
+import DashboardSidebar from './dashboard-sidebar';
 import OverdueAlert from './overdue-alert';
 import { useDashboard } from './dashboard-provider';
 
-const navigation = [
-  { href: '/dashboard', label: 'Ringkasan' },
-  { href: '/dashboard/tugas', label: 'Tugas' },
-  { href: '/dashboard/kalender', label: 'Kalender' },
-  { href: '/dashboard/profil', label: 'Profil' },
-];
-
-function isCurrent(pathname, href) {
-  if (href === '/dashboard') return pathname === href;
-  return pathname === href || pathname.startsWith(`${href}/`);
+function MenuIcon() {
+  return (
+    <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" aria-hidden="true">
+      <path
+        d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
 }
 
 function LoadingScreen({ redirecting = false }) {
@@ -45,13 +48,13 @@ function Toast({ toast, onAction }) {
         role="status"
         className={`animate-toast flex max-w-md items-center gap-3 rounded-full border py-2.5 pl-4 pr-3 text-sm shadow-[0_24px_60px_-32px_rgba(43,36,51,0.6)] ${
           error
-            ? 'border-rose-200 bg-rose-50 text-rose-700'
+            ? 'border-danger-border bg-danger-surface text-danger-text'
             : 'border-mint-200 bg-paper text-ink'
         }`}
       >
         <span
           className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
-            error ? 'bg-rose-100 text-rose-700' : 'bg-mint-100 text-mint-700'
+            error ? 'bg-danger-soft text-danger-text' : 'bg-mint-100 text-mint-700'
           }`}
         >
           {error ? (
@@ -71,8 +74,8 @@ function Toast({ toast, onAction }) {
             onClick={onAction}
             className={`pointer-events-auto shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold underline-offset-4 transition hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
               error
-                ? 'text-rose-700 hover:text-rose-800 focus-visible:ring-rose-300 focus-visible:ring-offset-rose-50'
-                : 'text-mint-700 hover:text-mint-500 focus-visible:ring-mint-500 focus-visible:ring-offset-paper'
+                ? 'text-danger-text hover:text-ink focus-visible:ring-danger focus-visible:ring-offset-danger-surface'
+                : 'text-mint-700 hover:text-primary focus-visible:ring-primary focus-visible:ring-offset-paper'
             }`}
           >
             {toast.actionLabel}
@@ -84,7 +87,9 @@ function Toast({ toast, onAction }) {
 }
 
 export default function DashboardShell({ children }) {
-  const pathname = usePathname();
+  const [sidebarExpanded, setSidebarExpanded] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const mobileNavToggleRef = useRef(null);
   const {
     session,
     displayName,
@@ -96,131 +101,143 @@ export default function DashboardShell({ children }) {
     runToastAction,
   } = useDashboard();
 
+  useEffect(() => {
+    if (!mobileNavOpen) return undefined;
+
+    const toggle = mobileNavToggleRef.current;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setMobileNavOpen(false);
+      }
+    }
+
+    function handlePopState() {
+      setMobileNavOpen(false);
+    }
+
+    document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('popstate', handlePopState);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('popstate', handlePopState);
+      toggle?.focus();
+    };
+  }, [mobileNavOpen]);
+
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 1024px)');
+    const onChange = (event) => {
+      if (event.matches) setMobileNavOpen(false);
+    };
+
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, []);
+
   if (session === undefined) return <LoadingScreen />;
   if (!session) return <LoadingScreen redirecting />;
 
   return (
-    <div className="min-h-screen bg-cream text-ink">
-      <header className="sticky top-0 z-40 border-b border-line/90 bg-cream/95 backdrop-blur-md">
-        <div className="dashboard-container flex h-16 items-center justify-between gap-4 px-5 sm:px-8 lg:h-[72px] lg:px-10">
-          <div className="flex min-w-0 items-center gap-3">
-            <Logo
-              href="/dashboard"
-              ariaLabel="Kiroku, ke ringkasan"
-              markClassName="h-8 w-8"
-              textClassName="text-[1.15rem]"
-            />
-            <span className="hidden h-4 w-px bg-line sm:block" />
-            <span className="hidden text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-faint sm:inline">
-              Ruang kerja
-            </span>
-          </div>
+    <div className="flex min-h-screen bg-cream text-ink">
+      <DashboardSidebar
+        expanded={sidebarExpanded}
+        onToggleExpanded={() => setSidebarExpanded((value) => !value)}
+        mobileOpen={mobileNavOpen}
+        onCloseMobile={() => setMobileNavOpen(false)}
+      />
 
-          <nav
-            aria-label="Navigasi dashboard"
-            className="hidden items-center gap-0.5 rounded-full border border-line bg-paper p-1 md:flex"
-          >
-            {navigation.map((item) => {
-              const active = isCurrent(pathname, item.href);
-
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={active ? 'page' : undefined}
-                  className={`rounded-full px-4 py-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 ${
-                    active
-                      ? 'bg-ink text-cream shadow-[0_8px_20px_-14px_rgba(43,36,51,0.9)]'
-                      : 'text-ink-soft hover:bg-lilac-50 hover:text-ink'
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-
-          <div className="flex items-center gap-2">
-            <Link
-              href="/dashboard/profil"
-              title="Buka profil"
-              className="flex items-center gap-2.5 rounded-full border border-line bg-paper py-1 pl-1 pr-2.5 transition hover:border-ink/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 sm:pr-3"
-            >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink font-display text-[11px] text-cream">
-                {initial}
-              </span>
-              <span className="hidden max-w-[140px] truncate text-xs font-medium text-ink sm:block">
-                {displayName}
-              </span>
-            </Link>
-            <button
-              type="button"
-              onClick={logout}
-              aria-label="Keluar akun"
-              title="Keluar"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line text-ink-soft transition hover:border-ink/25 hover:bg-paper hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400"
-            >
-              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden="true">
-                <path d="M6 3H3.5v10H6M9.5 5.5 12 8l-2.5 2.5M5.5 8H12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        <nav
-          aria-label="Navigasi dashboard mobile"
-          className="dashboard-container flex gap-1.5 overflow-x-auto px-5 pb-3 [-ms-overflow-style:none] [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden"
-        >
-          {navigation.map((item) => {
-            const active = isCurrent(pathname, item.href);
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? 'page' : undefined}
-                className={`shrink-0 rounded-full border px-3.5 py-1.5 text-[11px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 ${
-                  active
-                    ? 'border-ink bg-ink text-cream'
-                    : 'border-line bg-paper text-ink-soft hover:text-ink'
-                }`}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-40 border-b border-line/90 bg-cream/95 backdrop-blur-md">
+          <div className="dashboard-container flex h-16 items-center justify-between gap-4 px-5 sm:px-8 lg:h-[72px] lg:px-10">
+            <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+              <button
+                ref={mobileNavToggleRef}
+                type="button"
+                onClick={() => setMobileNavOpen(true)}
+                aria-label="Buka navigasi"
+                aria-expanded={mobileNavOpen}
+                aria-controls="dashboard-sidebar-drawer"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-paper text-ink-soft transition hover:border-ink/25 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 lg:hidden"
               >
-                {item.label}
+                <MenuIcon />
+              </button>
+              <Logo
+                href="/dashboard"
+                ariaLabel="Kiroku, ke ringkasan"
+                markClassName="h-8 w-8"
+                textClassName="text-[1.15rem]"
+              />
+              <span className="hidden h-4 w-px bg-line sm:block" />
+              <span className="hidden text-xs font-semibold uppercase tracking-[0.18em] text-ink-faint lg:inline">
+                Ruang kerja
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <ThemeMenu />
+              <Link
+                href="/dashboard/profil"
+                title="Buka profil"
+                className="flex items-center gap-2.5 rounded-full border border-line bg-paper py-1 pl-1 pr-2.5 transition hover:border-ink/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 sm:pr-3"
+              >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink font-display text-xs text-cream">
+                  {initial}
+                </span>
+                <span className="hidden max-w-[140px] truncate text-xs font-medium text-ink lg:block">
+                  {displayName}
+                </span>
               </Link>
-            );
-          })}
-        </nav>
-      </header>
-
-      {error && (
-        <div className="dashboard-container mt-4 px-5 sm:px-8 lg:px-10">
-          <div
-            role="alert"
-            className="flex items-start justify-between gap-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-relaxed text-rose-700"
-          >
-            <p>{error}</p>
-            <button
-              type="button"
-              onClick={clearError}
-              aria-label="Tutup pesan kesalahan"
-              className="shrink-0 rounded p-0.5 transition hover:bg-rose-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
-            >
-              <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" aria-hidden="true">
-                <path d="m4.5 4.5 7 7m0-7-7 7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-              </svg>
-            </button>
+              <button
+                type="button"
+                onClick={logout}
+                aria-label="Keluar akun"
+                title="Keluar"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line text-ink-soft transition hover:border-ink/25 hover:bg-paper hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400"
+              >
+                <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden="true">
+                  <path d="M6 3H3.5v10H6M9.5 5.5 12 8l-2.5 2.5M5.5 8H12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        </header>
 
-      <main className="dashboard-container flex-1 px-5 pb-16 sm:px-8 lg:px-10">
-        {children}
-      </main>
+        {error && (
+          <div className="dashboard-container mt-4 px-5 sm:px-8 lg:px-10">
+            <div
+              role="alert"
+              className="flex items-start justify-between gap-4 rounded-xl border border-danger-border bg-danger-surface px-4 py-3 text-sm leading-relaxed text-danger-text"
+            >
+              <p>{error}</p>
+              <button
+                type="button"
+                onClick={clearError}
+                aria-label="Tutup pesan kesalahan"
+                className="shrink-0 rounded p-0.5 transition hover:bg-danger-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-danger"
+              >
+                <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" aria-hidden="true">
+                  <path d="m4.5 4.5 7 7m0-7-7 7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        )}
 
-      <footer className="dashboard-container flex items-center justify-between border-t border-line px-5 py-5 text-[11px] text-ink-faint sm:px-8 lg:px-10">
-        <p>Catat, kerjakan, centang.</p>
-        <p>Kiroku</p>
-      </footer>
+        <main className="dashboard-container flex-1 px-5 pb-16 sm:px-8 lg:px-10">
+          {children}
+        </main>
+
+        <footer className="dashboard-container flex items-center justify-between border-t border-line px-5 py-5 text-xs text-ink-faint sm:px-8 lg:px-10">
+          <p>Catat, kerjakan, centang.</p>
+          <p>Kiroku</p>
+        </footer>
+      </div>
 
       <Toast toast={toast} onAction={runToastAction} />
       <OverdueAlert />
