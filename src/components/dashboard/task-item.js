@@ -324,9 +324,9 @@ export default function TaskItem({
   }
 
   const primaryStatusLabel = inProgress
-    ? `Tunda "${todo.judul}"`
+    ? `Tunda pengerjaan "${todo.judul}"`
     : deferred
-      ? `Lanjutkan "${todo.judul}"`
+      ? `Lanjutkan mengerjakan "${todo.judul}"`
       : `Mulai mengerjakan "${todo.judul}"`;
 
   const titleContent = (
@@ -631,7 +631,7 @@ export default function TaskItem({
                     aria-controls={panelId}
                     aria-label={`${expanded ? 'Tutup' : 'Buka'} detail "${todo.judul}"`}
                     title={`${expanded ? 'Tutup' : 'Buka'} detail tugas`}
-                    className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-md border px-2 text-[11px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-50 ${
+                    className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-50 ${
                       expanded
                         ? 'border-lilac-300 bg-lilac-50 text-lilac-600'
                         : 'border-line bg-paper text-ink-soft hover:border-lilac-300 hover:bg-lilac-50 hover:text-lilac-600'
@@ -639,7 +639,7 @@ export default function TaskItem({
                   >
                     <span>{expanded ? 'Tutup' : 'Detail'}</span>
                     <ChevronIcon
-                      className={`h-3.5 w-3.5 transition-transform ${expanded ? 'rotate-180' : ''}`}
+                      className={`h-4 w-4 transition-transform ${expanded ? 'rotate-180' : ''}`}
                     />
                   </button>
                 )}
@@ -679,91 +679,131 @@ export default function TaskItem({
                 id={panelId}
                 role="region"
                 aria-label={`Detail "${todo.judul}"`}
-                className="mt-3 rounded-xl border border-line bg-cream/60 p-3.5"
+                className="mt-3 overflow-hidden rounded-2xl border border-line bg-cream/60"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-lilac-600">
-                    Jadwal
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 bg-paper/80 px-3.5 py-2.5">
+                  <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-lilac-600">
+                    <span aria-hidden="true" className="h-px w-4 bg-lilac-400" />
+                    Detail tugas
                   </p>
-                  {overdue && (
-                    <span className="text-xs font-medium text-danger-text">Lewat jadwal</span>
-                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {overdue && (
+                      <span className="rounded-full border border-danger-border bg-danger-surface px-2.5 py-0.5 text-xs font-semibold text-danger-text">
+                        Lewat jadwal
+                      </span>
+                    )}
+                    <StatusMark status={status} />
+                  </div>
                 </div>
 
-                {locked && (
-                  <p className="mt-2 rounded-lg border border-mint-200 bg-mint-50 px-3 py-2 text-xs leading-relaxed text-mint-700">
-                    Tugas selesai terkunci. Materi &amp; lampiran hanya bisa dilihat.
-                  </p>
-                )}
+                <div className="space-y-3 p-3.5">
+                  {locked && (
+                    <p className="rounded-xl border border-mint-200 bg-mint-50 px-3 py-2 text-xs leading-relaxed text-mint-700">
+                      Tugas selesai terkunci. Materi &amp; lampiran hanya bisa dilihat.
+                    </p>
+                  )}
 
-                {entry ? (
-                  <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2.5">
-                    {scheduleRows.map((row) => (
-                      <div key={row.label}>
-                        <dt className="text-xs font-medium uppercase tracking-[0.1em] text-ink-faint">
-                          {row.label}
-                        </dt>
-                        <dd className="mt-0.5 text-xs font-medium text-ink">{row.value}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                ) : (
-                  <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">
-                    {locked
-                      ? 'Tugas selesai tanpa jadwal.'
-                      : 'Belum dijadwalkan. Tekan Edit untuk mengatur tanggal dan jam.'}
-                  </p>
-                )}
+                  {entry ? (
+                    <div className="rounded-xl border border-line bg-paper/80 p-3">
+                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-faint">
+                        Jadwal
+                      </p>
+                      <dl className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-3">
+                        {scheduleRows.map((row) => (
+                          <div key={row.label} className="min-w-0">
+                            <dt className="text-xs font-medium uppercase tracking-[0.1em] text-ink-faint">
+                              {row.label}
+                            </dt>
+                            <dd className="mt-1 text-xs font-medium leading-snug text-ink">
+                              {row.value}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-dashed border-line bg-paper/50 px-3 py-2.5">
+                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-faint">
+                        Jadwal
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+                        {locked
+                          ? 'Tugas selesai tanpa jadwal.'
+                          : 'Belum dijadwalkan. Tekan Edit untuk mengatur tanggal dan jam.'}
+                      </p>
+                    </div>
+                  )}
 
-                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line/80 pt-2.5 text-xs text-ink-soft">
-                  <span>
-                    Materi <span className="tabular-nums">{libraryCounts.materials}</span>
-                  </span>
-                  <span>
-                    Lampiran <span className="tabular-nums">{libraryCounts.attachments}</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setDetailOpen(true)}
-                    disabled={isPending}
-                    className="font-semibold text-lilac-600 transition hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    Buka materi & lampiran
-                  </button>
-                </div>
-
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  {!done && (
+                  <div className="flex flex-col gap-2.5 rounded-xl border border-line bg-paper/80 p-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-ink-soft">
+                      <span className="inline-flex items-baseline gap-1.5">
+                        <span className="text-ink-faint">Materi</span>
+                        <span className="font-semibold tabular-nums text-ink">
+                          {libraryCounts.materials}
+                        </span>
+                      </span>
+                      <span className="inline-flex items-baseline gap-1.5">
+                        <span className="text-ink-faint">Lampiran</span>
+                        <span className="font-semibold tabular-nums text-ink">
+                          {libraryCounts.attachments}
+                        </span>
+                      </span>
+                    </div>
                     <button
                       type="button"
-                      onClick={handlePrimaryStatus}
+                      onClick={() => setDetailOpen(true)}
                       disabled={isPending}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-ink px-3 py-1.5 text-xs font-semibold text-cream transition hover:bg-lilac-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-60"
+                      className="inline-flex min-h-8 items-center justify-center rounded-lg border border-line bg-cream/60 px-3 py-1.5 text-xs font-semibold text-lilac-700 transition hover:border-lilac-300 hover:bg-lilac-50 hover:text-lilac-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      {inProgress ? <PauseIcon /> : <PlayIcon />}
-                      {inProgress ? 'Tunda' : deferred ? 'Lanjutkan' : 'Mulai'}
+                      Buka materi &amp; lampiran
                     </button>
-                  )}
-                  {!locked && (
-                    <button
-                      type="button"
-                      onClick={startEditing}
-                      disabled={isPending}
-                      className="rounded-lg border border-line bg-paper px-3 py-1.5 text-xs font-semibold text-ink-soft transition hover:border-lilac-300 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      Edit
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!isPending) setConfirm('delete');
-                    }}
-                    disabled={isPending}
-                    className="rounded-lg px-3 py-1.5 text-xs font-semibold text-danger-text transition hover:bg-danger-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-danger disabled:cursor-not-allowed disabled:opacity-60"
+                  </div>
+
+                  <div
+                    className={`flex flex-col gap-2 border-t border-line/70 pt-3 sm:flex-row sm:items-center ${
+                      done ? 'sm:justify-end' : 'sm:justify-between'
+                    }`}
                   >
-                    Hapus
-                  </button>
+                    {!done && (
+                      <button
+                        type="button"
+                        onClick={handlePrimaryStatus}
+                        disabled={isPending}
+                        className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-ink px-3.5 py-2 text-xs font-semibold text-cream transition hover:bg-lilac-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                      >
+                        {inProgress ? <PauseIcon /> : <PlayIcon />}
+                        <span className="whitespace-nowrap">
+                          {inProgress
+                            ? 'Tunda pengerjaan'
+                            : deferred
+                              ? 'Lanjutkan mengerjakan'
+                              : 'Mulai mengerjakan'}
+                        </span>
+                      </button>
+                    )}
+                    <div className="flex items-center gap-2">
+                      {!locked && (
+                        <button
+                          type="button"
+                          onClick={startEditing}
+                          disabled={isPending}
+                          className="inline-flex min-h-9 flex-1 items-center justify-center rounded-lg border border-line bg-paper px-3.5 py-2 text-xs font-semibold text-ink-soft transition hover:border-lilac-300 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
+                        >
+                          Edit
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!isPending) setConfirm('delete');
+                        }}
+                        disabled={isPending}
+                        className="inline-flex min-h-9 flex-1 items-center justify-center rounded-lg border border-transparent px-3.5 py-2 text-xs font-semibold text-danger-text transition hover:border-danger-border hover:bg-danger-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-danger disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
+                      >
+                        Hapus
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             )}
