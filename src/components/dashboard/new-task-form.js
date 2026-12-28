@@ -14,7 +14,9 @@ import {
   addMaterial,
   validateMaterialInput,
 } from '@/lib/task-library';
+import { getMaterialStartValidationError } from '@/lib/schedule-guard';
 import { STATUS_LIST, STATUS_META, TODO_STATUS } from '@/lib/todo-status';
+import AlertDialog from './alert-dialog';
 import ConfirmDialog from './confirm-dialog';
 import { useDashboard } from './dashboard-provider';
 import QuickAddLibrary, {
@@ -306,6 +308,7 @@ export default function NewTaskForm({
   const [attachments, setAttachments] = useState([]);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [pendingExtension, setPendingExtension] = useState(null);
+  const [scheduleAlert, setScheduleAlert] = useState('');
 
   function buildHeaderEntry() {
     if (!startDate) return null;
@@ -472,6 +475,26 @@ export default function NewTaskForm({
       .filter(Boolean);
     let effectiveHeader = headerEntry;
 
+    if (headerEntry) {
+      const invalidIndex = draftMaterials.items.findIndex(
+        (item) =>
+          item.schedule &&
+          getMaterialStartValidationError(item.schedule, headerEntry)
+      );
+
+      if (invalidIndex >= 0) {
+        const invalidItem = draftMaterials.items[invalidIndex];
+        const message = `Materi ${invalidIndex + 1}: ${getMaterialStartValidationError(
+          invalidItem.schedule,
+          headerEntry
+        )}`;
+        setFormError(message);
+        setScheduleAlert(message);
+        if (!libraryOpen) setLibraryOpen(true);
+        return;
+      }
+    }
+
     if (customSchedules.length > 0) {
       const merged = customSchedules.reduce(
         (current, schedule) => mergeScheduleEntries(current, schedule),
@@ -533,13 +556,22 @@ export default function NewTaskForm({
     />
   );
 
+  const scheduleAlertDialog = (
+    <AlertDialog
+      open={Boolean(scheduleAlert)}
+      title="Jadwal materi tidak valid"
+      description={scheduleAlert}
+      onClose={() => setScheduleAlert('')}
+    />
+  );
+
   const extensionDialog = (
     <ConfirmDialog
       open={Boolean(pendingExtension)}
       title="Perpanjang tenggat tugas?"
       description={
         pendingExtension
-          ? `Jadwal tugas saat ini ${formatScheduleRange(pendingExtension.from)}. Ada materi yang dijadwalkan di luar rentang itu. Perpanjang jadwal tugas menjadi ${formatScheduleRange(pendingExtension.proposed)}?`
+          ? `Jadwal tugas saat ini ${formatScheduleRange(pendingExtension.from)}. Ada materi yang jadwal selesainya melewati tenggat tugas. Perpanjang tenggat tugas menjadi ${formatScheduleRange(pendingExtension.proposed)}?`
           : ''
       }
       confirmLabel="Perpanjang & simpan"
@@ -736,6 +768,7 @@ export default function NewTaskForm({
           </button>
         </div>
       </div>
+      {scheduleAlertDialog}
       {extensionDialog}
     </form>
   );

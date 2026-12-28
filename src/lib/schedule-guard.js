@@ -1,4 +1,6 @@
 import {
+  formatScheduleRange,
+  getScheduleStartAt,
   isMaterialScheduleCustom,
   isScheduleWithin,
   mergeScheduleEntries,
@@ -6,6 +8,22 @@ import {
 } from './calendar';
 import { listMaterials } from './task-library';
 import { TODO_STATUS, getMaterialStatus } from './todo-status';
+
+export function getMaterialStartValidationError(materialSchedule, taskEntry) {
+  const materialEntry = normalizeScheduleEntry(materialSchedule);
+  const parentEntry = normalizeScheduleEntry(taskEntry);
+
+  if (!materialEntry || !parentEntry) return '';
+
+  const materialStart = getScheduleStartAt(materialEntry);
+  const taskStart = getScheduleStartAt(parentEntry);
+
+  if (!materialStart || !taskStart || materialStart.getTime() >= taskStart.getTime()) {
+    return '';
+  }
+
+  return `Tanggal/jam mulai materi tidak boleh sebelum tanggal/jam mulai tugas (${formatScheduleRange(parentEntry)}).`;
+}
 
 export function getMaterialScheduleConflict(materialSchedule, taskEntry) {
   const materialEntry = normalizeScheduleEntry(materialSchedule);
@@ -15,6 +33,12 @@ export function getMaterialScheduleConflict(materialSchedule, taskEntry) {
 
   if (!parentEntry) {
     return { mode: 'auto', proposed: materialEntry };
+  }
+
+  const startError = getMaterialStartValidationError(materialEntry, parentEntry);
+
+  if (startError) {
+    return { mode: 'invalid', message: startError };
   }
 
   if (isScheduleWithin(materialEntry, parentEntry)) return null;

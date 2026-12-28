@@ -67,6 +67,7 @@ export default function MaterialScheduleFields({
               <input
                 id={`${idPrefix}-start-date`}
                 type="date"
+                min={taskEntry?.startDate || undefined}
                 value={startDate}
                 onChange={(event) => {
                   const value = event.target.value;
@@ -86,6 +87,11 @@ export default function MaterialScheduleFields({
               <input
                 id={`${idPrefix}-start-time`}
                 type="time"
+                min={
+                  taskEntry?.startTime && startDate === taskEntry.startDate
+                    ? taskEntry.startTime
+                    : undefined
+                }
                 value={startTime}
                 onChange={(event) => onChange('startTime', event.target.value)}
                 disabled={disabled || !startDate}
@@ -121,7 +127,12 @@ export default function MaterialScheduleFields({
               />
             </label>
           </div>
-          {!taskEntry && (
+          {taskEntry ? (
+            <p className="mt-1.5 text-xs leading-relaxed text-ink-faint">
+              Mulai materi tidak boleh sebelum jadwal tugas:{' '}
+              {taskScheduleLabel(taskEntry)}.
+            </p>
+          ) : (
             <p className="mt-1.5 text-xs leading-relaxed text-ink-faint">
               Jadwal tugas akan otomatis mengikuti rentang jadwal materi ini.
             </p>

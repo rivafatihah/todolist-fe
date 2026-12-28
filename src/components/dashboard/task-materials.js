@@ -15,6 +15,7 @@ import {
 import {
   getAggregateTaskStatus,
   getMaterialScheduleConflict,
+  getMaterialStartValidationError,
 } from '@/lib/schedule-guard';
 import {
   MATERIAL_IMAGE_ACCEPT,
@@ -29,6 +30,7 @@ import {
   validateMaterialInput,
 } from '@/lib/task-library';
 import { STATUS_META, TODO_STATUS, getMaterialStatus } from '@/lib/todo-status';
+import AlertDialog from './alert-dialog';
 import CompletionDialog from './completion-dialog';
 import ConfirmDialog from './confirm-dialog';
 import { useDashboard } from './dashboard-provider';
@@ -388,6 +390,7 @@ export default function TaskMaterials({ todo, readOnly = false }) {
   const [completingMaterial, setCompletingMaterial] = useState(null);
   const [reopenTarget, setReopenTarget] = useState(null);
   const [conflict, setConflict] = useState(null);
+  const [scheduleAlert, setScheduleAlert] = useState('');
   const imageUrlsRef = useRef({});
   const mountedRef = useRef(true);
   const addDraftRef = useRef([]);
@@ -494,6 +497,11 @@ export default function TaskMaterials({ todo, readOnly = false }) {
   function reportError(message) {
     setError(message);
     notify(message, 'error', { force: true });
+  }
+
+  function reportScheduleError(message) {
+    setError(message);
+    setScheduleAlert(message);
   }
 
   function resetAddForm() {
@@ -660,6 +668,11 @@ export default function TaskMaterials({ todo, readOnly = false }) {
     const materialSchedule = buildMaterialSchedule(values);
     const plan = getMaterialScheduleConflict(materialSchedule, taskEntry);
 
+    if (plan?.mode === 'invalid') {
+      reportScheduleError(plan.message);
+      return;
+    }
+
     if (plan?.mode === 'prompt') {
       setConflict({
         type: 'add',
@@ -767,6 +780,11 @@ export default function TaskMaterials({ todo, readOnly = false }) {
       removeImageIds: editRemoveImageIds,
     };
 
+    if (plan?.mode === 'invalid') {
+      reportScheduleError(plan.message);
+      return;
+    }
+
     if (plan?.mode === 'prompt') {
       setConflict({
         type: 'edit',
@@ -820,6 +838,10 @@ export default function TaskMaterials({ todo, readOnly = false }) {
 
     if (payload.scheduleChanged && payload.schedule) {
       const plan = getMaterialScheduleConflict(payload.schedule, taskEntry);
+
+      if (plan?.mode === 'invalid') {
+        return { ok: false, error: plan.message };
+      }
 
       if (plan?.mode === 'prompt') {
         setConflict({
@@ -1372,7 +1394,11 @@ export default function TaskMaterials({ todo, readOnly = false }) {
               Batas materi tercapai. Hapus salah satu materi untuk menambah yang baru.
             </p>
           ) : (
-            <form onSubmit={handleAdd} className="rounded-2xl border border-line bg-paper p-4">
+            <form
+              onSubmit={handleAdd}
+              noValidate
+              className="rounded-2xl border border-line bg-paper p-4"
+            >
               <div>
                 <h3 className="font-display text-lg leading-tight text-ink">Materi baru</h3>
                 <p className="mt-1 text-xs leading-relaxed text-ink-faint">
@@ -1507,17 +1533,27 @@ export default function TaskMaterials({ todo, readOnly = false }) {
           schedule={getMaterialSchedule(completingMaterial, taskEntry)}
           completedAt={new Date().toISOString()}
           confirmLabel="Selesaikan materi"
+          validateSchedule={(candidate, { scheduleChanged } = {}) =>
+            scheduleChanged ? getMaterialStartValidationError(candidate, taskEntry) : ''
+          }
           onConfirm={handleCompleteConfirm}
           onCancel={() => setCompletingMaterial(null)}
         />
       )}
+
+      <AlertDialog
+        open={Boolean(scheduleAlert)}
+        title="Jadwal materi tidak valid"
+        description={scheduleAlert}
+        onClose={() => setScheduleAlert('')}
+      />
 
       <ConfirmDialog
         open={Boolean(conflict)}
         title="Perpanjang tenggat tugas?"
         description={
           conflict
-            ? `Jadwal materi "${conflict.label}" melewati rentang tugas saat ini. Perpanjang jadwal tugas menjadi ${formatScheduleRange(conflict.proposed)} agar materi ini bisa disimpan?`
+            ? `Jadwal selesai materi "${conflict.label}" melewati tenggat tugas saat ini. Perpanjang tenggat tugas menjadi ${formatScheduleRange(conflict.proposed)} agar materi ini bisa disimpan?`
             : ''
         }
         confirmLabel="Perpanjang & lanjutkan"
