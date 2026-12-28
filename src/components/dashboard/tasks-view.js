@@ -8,6 +8,7 @@ import {
   formatMonthYear,
   formatShortDate,
   getCreatedDateKey,
+  getTodoCompletedDateKey,
   getTodoSchedule,
   getTodoStartKey,
   isTodoOnDate,
@@ -25,10 +26,10 @@ import { useDashboard } from './dashboard-provider';
 
 const filters = [
   { id: 'all', label: 'Semua' },
-  { id: 'belum', label: 'Belum' },
-  { id: 'sedang', label: 'Sedang' },
-  { id: 'ditunda', label: 'Tunda' },
-  { id: 'selesai', label: 'Selesai' },
+  { id: 'belum', label: 'Belum dikerjakan' },
+  { id: 'sedang', label: 'Sedang dikerjakan' },
+  { id: 'ditunda', label: 'Ditunda' },
+  { id: 'selesai', label: 'Selesai dikerjakan' },
 ];
 
 const filterStatus = {
@@ -166,22 +167,27 @@ function groupTodos(todos, schedule, sort) {
   ].filter((group) => group.items.length > 0);
 }
 
-function getDoneMonthKey(todo, schedule) {
+function getDoneMonthKey(todo, schedule, completions) {
   const entry = getTodoSchedule(todo, schedule);
   const backendEndDate =
     typeof todo?.tanggal_selesai === 'string' ? todo.tanggal_selesai.slice(0, 10) : '';
-  const dateKeyValue = [entry?.endDate, backendEndDate, getCreatedDateKey(todo)].find(
+  const dateKeyValue = [
+    getTodoCompletedDateKey(todo, completions),
+    entry?.endDate,
+    backendEndDate,
+    getCreatedDateKey(todo),
+  ].find(
     (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
   );
 
   return dateKeyValue ? dateKeyValue.slice(0, 7) : UNKNOWN_MONTH_KEY;
 }
 
-function groupDoneByMonth(items, schedule) {
+function groupDoneByMonth(items, schedule, completions) {
   const buckets = new Map();
 
   for (const todo of items) {
-    const key = getDoneMonthKey(todo, schedule);
+    const key = getDoneMonthKey(todo, schedule, completions);
     const bucket = buckets.get(key);
 
     if (bucket) bucket.push(todo);
@@ -392,8 +398,11 @@ function ArchiveMonth({ month, open, onToggle, schedule, sort }) {
   );
 }
 
-function DoneArchive({ items, schedule, sort, query }) {
-  const months = useMemo(() => groupDoneByMonth(items, schedule), [items, schedule]);
+function DoneArchive({ items, schedule, completions, sort, query }) {
+  const months = useMemo(
+    () => groupDoneByMonth(items, schedule, completions),
+    [items, schedule, completions]
+  );
   const searching = Boolean(query.trim());
   const [openMonths, setOpenMonths] = useState(() => {
     if (!months.length) return new Set();
@@ -417,7 +426,7 @@ function DoneArchive({ items, schedule, sort, query }) {
   return (
     <div className="mt-1.5">
       <p className="pb-1 text-xs leading-relaxed text-ink-faint">
-        Dikelompokkan berdasarkan jadwal selesai atau tanggal dibuat.
+        Dikelompokkan berdasarkan tanggal selesai.
       </p>
       {months.map((month) => (
         <ArchiveMonth
@@ -434,7 +443,7 @@ function DoneArchive({ items, schedule, sort, query }) {
 }
 
 export default function TasksView() {
-  const { todos, schedule, stats, loading } = useDashboard();
+  const { todos, schedule, completions, stats, loading } = useDashboard();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
   const [sort, setSort] = useState('due');
@@ -545,7 +554,7 @@ export default function TasksView() {
           </div>
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-faint">
             {STATUS_LIST.map((status) => (
-              <span key={status} className="inline-flex items-center gap-1.5">
+              <span key={status} className="inline-flex items-center gap-1.5 whitespace-nowrap">
                 <span
                   aria-hidden="true"
                   className={`h-1.5 w-1.5 rounded-full ${STATUS_META[status].dotClass}`}
@@ -619,7 +628,7 @@ export default function TasksView() {
                 type="button"
                 onClick={() => selectFilter(item.id)}
                 aria-pressed={active}
-                className={`shrink-0 border-b-2 px-2 py-1.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 sm:px-3 ${
+                className={`shrink-0 whitespace-nowrap border-b-2 px-2 py-1.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 sm:px-3 ${
                   active
                     ? 'border-ink text-ink'
                     : 'border-transparent text-ink-faint hover:text-ink'
@@ -722,6 +731,7 @@ export default function TasksView() {
                       key={`${query}|${filter}|${sort}`}
                       items={group.items}
                       schedule={schedule}
+                      completions={completions}
                       sort={sort}
                       query={query}
                     />

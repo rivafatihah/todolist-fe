@@ -26,21 +26,22 @@ src/
       page.js          # ringkasan: KPI, grafik, jadwal hari ini
       tugas/page.js    # daftar tugas, pencarian, filter, sortir
       tugas/baru/page.js # form tambah tugas halaman penuh
+      tugas/[id]/page.js # halaman detail materi & lampiran tugas
       kalender/page.js # kalender bulanan + popup detail tanggal
       profil/page.js   # nama tampilan lokal & ringkasan akun
     icon.svg
   components/
     brand/Logo.js
     dashboard/         # provider, shell, view, task item, modal, popup overdue, chart,
-                       # dialog materi & lampiran, popup detail tanggal, form tambah tugas
+                       # halaman detail materi & lampiran, popup detail tanggal, form tambah tugas
     landing/           # navbar, preview produk, panel, reveal, ilustrasi hero
   lib/
     api.js             # wrapper fetch + ApiError
     session.js         # penyimpanan sesi + hook useSession
     calendar.js        # util tanggal & kalender
     todo-status.js     # konstanta, label, warna, dan helper status tugas
-    local-store.js     # jadwal, nama tampilan, ack overdue, pembersihan data lokal
-    task-library.js    # IndexedDB: materi dan lampiran per tugas
+    local-store.js     # jadwal, waktu selesai, nama tampilan, ack overdue, pembersihan data lokal
+    task-library.js    # IndexedDB: materi (termasuk gambar) dan lampiran per tugas
 ```
 
 ## Halaman
@@ -53,6 +54,7 @@ src/
 | `/dashboard`        | Ringkasan: KPI, grafik aktivitas, jadwal hari ini |
 | `/dashboard/tugas`  | Daftar tugas: cari, filter status, edit tanggal/jam, materi & lampiran, hapus |
 | `/dashboard/tugas/baru` | Form tambah tugas halaman penuh (semua field, materi & lampiran); setelah simpan/batal kembali ke halaman asal |
+| `/dashboard/tugas/[id]` | Halaman detail tugas: jadwal, waktu selesai, tab materi & lampiran; kembali ke asal lewat `?dari=ringkasan` |
 | `/dashboard/kalender` | Kalender bulanan dan tugas per tanggal/jam; klik tanggal membuka popup detail dengan CTA ke form tambah |
 | `/dashboard/profil` | Nama tampilan lokal, statistik, hapus akun, keluar akun |
 
@@ -139,14 +141,15 @@ Buka `http://localhost:3001`. Landing page ada di `/`, aplikasi to-do di `/dashb
 - Pengguna yang sudah login diarahkan dari `/login` dan `/register` ke `/dashboard`.
 - Login dan register punya tombol mata untuk menampilkan/menyembunyikan password.
 - Respons `401`/`403` otomatis menghapus sesi dan mengarahkan ke halaman login.
-- **Jadwal** (`kiroku:schedule:<userId>`) berisi tanggal mulai, jam mulai, tanggal selesai, dan jam selesai; disimpan di `localStorage`, per akun dan per perangkat. Data lama berbentuk satu tanggal otomatis dimigrasikan saat dibaca. **Nama tampilan** (`kiroku:profile:<userId>`) juga disimpan lokal. Keduanya belum tersinkron antar-perangkat karena backend belum menyediakan kolom jadwal atau endpoint profil.
-- Setiap tugas punya status `belum_dikerjakan`, `sedang_dikerjakan`, atau `selesai_dikerjakan`. Tombol **Mulai**/**Tunda** di baris tugas mengubah status secara manual (bukan otomatis), sedangkan checkbox menandai selesai setelah dialog konfirmasi. Ringkasan, Tugas, dan Kalender menampilkan ketiganya (chip, filter, section, donut, dan titik kalender). Data lama tanpa `status` dibaca dari `is_done`.
+- **Jadwal** (`kiroku:schedule:<userId>`) berisi tanggal mulai, jam mulai, tanggal selesai, dan jam selesai; disimpan di `localStorage`, per akun dan per perangkat. Data lama berbentuk satu tanggal otomatis dimigrasikan saat dibaca. **Waktu selesai aktual** (`kiroku:completed:<userId>`) juga disimpan lokal per tugas. **Nama tampilan** (`kiroku:profile:<userId>`) disimpan lokal. Semuanya belum tersinkron antar-perangkat karena backend belum menyediakan kolom jadwal, `completed_at`, atau endpoint profil.
+- Setiap tugas dan materi punya status `belum_dikerjakan`, `sedang_dikerjakan`, `ditunda`, atau `selesai_dikerjakan`. Jika tugas punya materi, tombol **Mulai**/**Tunda** tingkat tugas disembunyikan dan diganti tombol per materi; status tugas mengikuti agregat status materi. Tanpa materi, tombol **Mulai**/**Tunda** tugas tetap tersedia. Checkbox tugas menandai selesai lewat dialog konfirmasi setelah semua materi selesai; checkbox materi punya konfirmasi sendiri dan bisa dibuka kembali selama tugas belum selesai. Ringkasan, Tugas, dan Kalender menampilkan status (chip, filter, section, donut, dan titik kalender). Data lama tanpa `status` dibaca dari `is_done`.
 - Tugas dengan rentang tanggal tampil di setiap tanggal dalam rentang pada Kalender dan Ringkasan. Tugas yang melewati waktu selesai dan belum selesai memunculkan popup + toast sekali per hari per tugas; status “sudah dilihat” disimpan di `kiroku:overdue:<userId>`.
-- **Materi & lampiran** per tugas bisa ditambahkan langsung saat membuat tugas lewat section **Materi & lampiran (opsional)** di form tambah tugas (collapsible, mendukung banyak materi sekaligus), atau menyusul lewat tombol di baris tugas. Materi berupa catatan teks (maksimal 20 per tugas), sedangkan lampiran menerima gambar dan dokumen (maksimal 5 per tugas; gambar ≤5MB, file lain ≤10MB). Draft materi/lampiran baru disimpan setelah tugas berhasil dibuat; jika penyimpanan draft gagal, tugas tetap ada dan sisanya bisa dilengkapi lewat dialog detail. Keduanya disimpan di **IndexedDB** browser (`kiroku-library`), bukan di server, sehingga hanya tersedia di perangkat ini dan ikut terhapus bila data situs dibersihkan.
-- Tugas yang sudah berstatus selesai (kapan pun, termasuk yang belum lewat jadwal) dikunci: checkbox tidak bisa dibuka kembali, tombol edit/ubah status disembunyikan dan ditolak provider, serta materi & lampiran hanya bisa dilihat/diunduh (tanpa tambah, edit, atau hapus). Tugas selesai tetap bisa dihapus. Tugas belum selesai yang lewat jadwal tetap bisa diedit atau dijadwalkan ulang. Penandaan selesai selalu melalui dialog konfirmasi karena sifatnya final. Hapus tugas memakai modal konfirmasi, lalu penghapusan ditunda ±6,5 detik agar bisa diurungkan; reload/logout sebelum batas waktu membatalkan penghapusan dan tugas beserta jadwalnya tetap utuh. Jadwal lokal dan materi/lampiran baru dihapus setelah DELETE berhasil. Hapus jadwal masih memakai modal konfirmasi.
+- **Materi & lampiran** per tugas bisa ditambahkan langsung saat membuat tugas lewat section **Materi & lampiran (opsional)** di form tambah tugas (collapsible, mendukung banyak materi sekaligus), atau menyusul lewat tombol di baris tugas. Materi bisa berisi teks, gambar, atau keduanya (maksimal 20 materi per tugas; 5 gambar per materi dengan gambar ≤5MB), punya jadwal sendiri atau mengikuti jadwal tugas, serta status dan waktu selesai. Jika jadwal materi melewati rentang tugas, pengguna diminta memperpanjang tenggat tugas; menolak akan membatalkan simpan. Memperpendek jadwal tugas hingga lebih sempit dari materi berjadwal sendiri juga ditolak. Lampiran menerima gambar tanpa jadwal/ceklis serta dokumen (maksimal 5 per tugas; gambar ≤5MB, file lain ≤10MB). Draft materi/lampiran baru disimpan setelah tugas berhasil dibuat; jika penyimpanan draft gagal, tugas tetap ada dan sisanya bisa dilengkapi lewat halaman detail tugas (`/dashboard/tugas/[id]`), bukan popup. Keduanya disimpan di **IndexedDB** browser (`kiroku-library`), bukan di server, sehingga hanya tersedia di perangkat ini dan ikut terhapus bila data situs dibersihkan.
+- Dialog konfirmasi penyelesaian tugas/materi menampilkan tenggat, status sebelum/sesudah tenggat, serta tanggal dan jam selesai yang otomatis terisi dan bisa dikoreksi. Waktu selesai tersebut dipakai di arsip (kelompok bulan dan jam selesai) serta daftar “Baru selesai”; tugas lama tanpa data waktu selesai menampilkan `—`.
+- Tugas yang sudah berstatus selesai (kapan pun, termasuk yang belum lewat jadwal) dikunci: checkbox tidak bisa dibuka kembali, tombol edit/ubah status disembunyikan dan ditolak provider, serta materi & lampiran hanya bisa dilihat/diunduh (tanpa tambah, edit, atau hapus). Tugas selesai tetap bisa dihapus. Tugas belum selesai yang lewat jadwal tetap bisa diedit atau dijadwalkan ulang. Penandaan selesai selalu melalui dialog konfirmasi karena sifatnya final. Hapus tugas memakai modal konfirmasi, lalu penghapusan ditunda ±6,5 detik agar bisa diurungkan; reload/logout sebelum batas waktu membatalkan penghapusan dan tugas beserta jadwalnya tetap utuh. Jadwal lokal, waktu selesai, dan materi/lampiran baru dihapus setelah DELETE berhasil. Hapus jadwal masih memakai modal konfirmasi.
 - Form tambah tugas dibuka sebagai halaman penuh `/dashboard/tugas/baru` (dari Tugas, atau dari CTA di popup tanggal Kalender dengan `?tanggal=YYYY-MM-DD&dari=kalender`). Tombol **Batal** mempertahankan draft lewat state Activity Next.js dan kembali ke halaman asal; setelah simpan juga kembali ke halaman asal.
-- Backend belum menyediakan endpoint ubah profil/password. Email dan password bersifat read-only di halaman profil. Hapus akun tersedia lewat `DELETE /api/auth/me` dengan konfirmasi mengetik **HAPUS**; setelah berhasil, data lokal user (`kiroku:schedule/profile/overdue:<userId>`) dan materi/lampiran di IndexedDB ikut dibersihkan dan pengguna diarahkan ke halaman login.
-- Grafik aktivitas memakai `created_at`; status selesai diturunkan dari `is_done`/`status` agar data lama tetap terbaca. Tidak ada grafik waktu penyelesaian karena `completed_at` belum tersedia di backend.
+- Backend belum menyediakan endpoint ubah profil/password. Email dan password bersifat read-only di halaman profil. Hapus akun tersedia lewat `DELETE /api/auth/me` dengan konfirmasi mengetik **HAPUS**; setelah berhasil, data lokal user (`kiroku:schedule/completed/profile/overdue:<userId>`) dan materi/lampiran di IndexedDB ikut dibersihkan dan pengguna diarahkan ke halaman login.
+- Grafik aktivitas memakai `created_at`; status selesai diturunkan dari `is_done`/`status` agar data lama tetap terbaca. Waktu penyelesaian disimpan lokal karena `completed_at` belum tersedia di backend; grafik aktivitas belum memakai waktu penyelesaian tersebut.
 - Tema landing, auth, dan dashboard memakai token warna di `globals.css` (cream, lilac, mint) dengan font Fraunces + Geist. Animasi memakai CSS dan menghormati `prefers-reduced-motion`.
 - CORS backend saat ini terbuka untuk development.
 - `.env.local` tidak ikut di-commit.

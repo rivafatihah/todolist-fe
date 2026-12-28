@@ -8,9 +8,11 @@ import {
   persistDeferredStatuses,
   persistProfileName,
   persistSchedule,
+  persistTodoCompletions,
   readDeferredStatuses,
   readProfileName,
   readSchedule,
+  readTodoCompletions,
 } from '@/lib/local-store';
 import {
   isTodoOnDate,
@@ -18,8 +20,8 @@ import {
   normalizeScheduleEntry,
   todayKey,
 } from '@/lib/calendar';
-import { pruneUserLibrary, removeTodoLibrary } from '@/lib/task-library';
-import { TODO_STATUS, getTodoStatus } from '@/lib/todo-status';
+import { listMaterials, pruneUserLibrary, removeTodoLibrary } from '@/lib/task-library';
+import { TODO_STATUS, getMaterialStatus, getTodoStatus } from '@/lib/todo-status';
 
 const DashboardContext = createContext(null);
 
@@ -51,9 +53,12 @@ const emptyStats = {
 };
 
 const loadingActions = {
+  completions: {},
   createTodo: async () => null,
   updateTodo: async () => false,
   toggleTodo: async () => {},
+  completeTodo: async () => false,
+  syncTaskStatus: async () => false,
   setTodoStatus: async () => false,
   deleteTodo: async () => false,
   saveDisplayName: () => {},
@@ -137,6 +142,7 @@ function AuthenticatedDashboardProvider({ session, children }) {
 
   const [todos, setTodos] = useState([]);
   const [schedule, setSchedule] = useState(() => readSchedule(user));
+  const [completions, setCompletions] = useState(() => readTodoCompletions(user));
   const [profileName, setProfileName] = useState(() => readProfileName(user));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -316,6 +322,43 @@ function AuthenticatedDashboardProvider({ session, children }) {
     });
   }
 
+  function setCompletionEntry(id, completedAt) {
+    const key = String(id);
+
+    setCompletions((prev) => {
+      const next = { ...prev };
+
+      if (completedAt) {
+        next[key] = completedAt;
+      } else {
+        delete next[key];
+      }
+
+      persistTodoCompletions(user, next);
+      return next;
+    });
+  }
+
+  function removeCompletionEntries(ids) {
+    setCompletions((prev) => {
+      const next = { ...prev };
+      let changed = false;
+
+      for (const id of ids) {
+        const key = String(id);
+        if (key in next) {
+          delete next[key];
+          changed = true;
+        }
+      }
+
+      if (!changed) return prev;
+
+      persistTodoCompletions(user, next);
+      return next;
+    });
+  }
+
   function setDeferredOverride(id, value) {
     const key = String(id);
     const next = { ...deferredRef.current };
@@ -455,7 +498,10 @@ function AuthenticatedDashboardProvider({ session, children }) {
     }
   }
 
-  async function updateTodo(id, { judul, deskripsi, status, schedule: nextSchedule } = {}) {
+  async function updateTodo(
+    id,
+    { judul, deskripsi, status, schedule: nextSchedule, silent = false } = {}
+  ) {
     if (pendingIds.includes(id)) return false;
 
     const currentTodo = todos.find((item) => item.id === id);
@@ -507,7 +553,7 @@ function AuthenticatedDashboardProvider({ session, children }) {
             : item
         )
       );
-      notify('Status tugas ditunda.');
+      if (!silent) notify('Status tugas ditunda.');
       return true;
     }
 
@@ -542,7 +588,7 @@ function AuthenticatedDashboardProvider({ session, children }) {
         setScheduleEntry(id, nextSchedule);
       }
 
-      notify('Perubahan disimpan.');
+      if (!silent) notify('Perubahan disimpan.');
       return true;
     } catch (err) {
       if (!handleAuthError(err)) {
@@ -557,7 +603,7 @@ function AuthenticatedDashboardProvider({ session, children }) {
     }
   }
 
-  async function setTodoStatus(todo, nextStatus) {
+  async function setTodoStatus(todo, nextStatus, options = {}) {
     if (!todo || pendingIds.includes(todo.id)) return false;
     if (!VALID_STATUSES.includes(nextStatus)) {
       return false;
@@ -605,12 +651,112 @@ function AuthenticatedDashboardProvider({ session, children }) {
         )
       );
 
+      if (nextDone) {
+        setCompletionEntry(
+          todo.id,
+          options.completedAt || new Date().toISOString()
+        );
+      } else if (currentStatus === TODO_STATUS.SELESAI) {
+        setCompletionEntry(todo.id, null);
+      }
+
       return true;
     } catch (err) {
       if (!handleAuthError(err)) {
         const message = err.message || 'Gagal memperbarui status tugas.';
         setError(message);
         notify(message, 'error');
+      }
+
+      return false;
+    } finally {
+      markPending(todo.id, false);
+    }
+  }
+
+  async function completeTodo(todo, { completedAt, schedule } = {}) {
+    if (!todo || pendingIds.includes(todo.id)) return false;
+
+    const currentTodo = todos.find((item) => item.id === todo.id) || todo;
+
+    if (getTodoStatus(currentTodo) === TODO_STATUS.SELESAI) return false;
+
+    try {
+      const materials = await listMaterials(todo.id);
+      const pending = materials.filter(
+        (material) => getMaterialStatus(material) !== TODO_STATUS.SELESAI
+      );
+
+      if (pending.length > 0) {
+        notify(
+          `Selesaikan ${pending.length} materi dulu sebelum menandai tugas selesai.`,
+          'error',
+          { force: true }
+        );
+        return false;
+      }
+    } catch (err) {
+      const message = err.message || 'Gagal memeriksa materi tugas.';
+      setError(message);
+      notify(message, 'error');
+      return false;
+    }
+
+    if (schedule !== undefined) {
+      const saved = await updateTodo(todo.id, { schedule, silent: true });
+      if (!saved) return false;
+    }
+
+    return setTodoStatus(todo, TODO_STATUS.SELESAI, { completedAt });
+  }
+
+  async function syncTaskStatus(todo, nextStatus) {
+    if (!todo || pendingIds.includes(todo.id)) return false;
+    if (!nextStatus || !VALID_STATUSES.includes(nextStatus)) return false;
+    if (nextStatus === TODO_STATUS.SELESAI) return false;
+
+    const currentTodo = todos.find((item) => item.id === todo.id) || todo;
+    const currentStatus = getTodoStatus(currentTodo);
+
+    if (currentStatus === TODO_STATUS.SELESAI) return false;
+    if (currentStatus === nextStatus) return true;
+
+    if (nextStatus === TODO_STATUS.DITUNDA) {
+      setDeferredOverride(todo.id, true);
+      setTodos((prev) =>
+        prev.map((item) =>
+          item.id === todo.id
+            ? { ...item, status: TODO_STATUS.DITUNDA, is_done: 0 }
+            : item
+        )
+      );
+      return true;
+    }
+
+    setError('');
+    markPending(todo.id, true);
+
+    try {
+      const res = await apiRequest(`/api/todos/${todo.id}`, {
+        method: 'PUT',
+        token,
+        body: { is_done: false, status: nextStatus },
+      });
+
+      setDeferredOverride(todo.id, false);
+      setTodos((prev) =>
+        prev.map((item) =>
+          item.id === todo.id
+            ? res?.data || { ...item, is_done: 0, status: nextStatus }
+            : item
+        )
+      );
+
+      return true;
+    } catch (err) {
+      if (!handleAuthError(err)) {
+        const message = err.message || 'Gagal menyelaraskan status tugas.';
+        setError(message);
       }
 
       return false;
@@ -697,6 +843,7 @@ function AuthenticatedDashboardProvider({ session, children }) {
 
     if (deletedIds.length) {
       clearDeferredOverrides(deletedIds);
+      removeCompletionEntries(deletedIds);
 
       setSchedule((prev) => {
         const next = { ...prev };
@@ -833,6 +980,7 @@ function AuthenticatedDashboardProvider({ session, children }) {
     user,
     todos,
     schedule,
+    completions,
     profileName,
     displayName: effectiveName,
     firstName,
@@ -845,6 +993,8 @@ function AuthenticatedDashboardProvider({ session, children }) {
     createTodo,
     updateTodo,
     toggleTodo,
+    completeTodo,
+    syncTaskStatus,
     setTodoStatus,
     deleteTodo,
     saveDisplayName,

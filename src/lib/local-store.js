@@ -4,6 +4,7 @@ const SCHEDULE_PREFIX = 'kiroku:schedule:';
 const PROFILE_PREFIX = 'kiroku:profile:';
 const OVERDUE_PREFIX = 'kiroku:overdue:';
 const DEFERRED_PREFIX = 'kiroku:deferred:';
+const COMPLETED_PREFIX = 'kiroku:completed:';
 
 export function getUserStoreKey(user) {
   return String(user?.id ?? user?.email ?? 'guest');
@@ -42,6 +43,49 @@ export function persistSchedule(user, schedule) {
       `${SCHEDULE_PREFIX}${getUserStoreKey(user)}`,
       JSON.stringify(schedule || {})
     );
+  } catch {
+    return;
+  }
+}
+
+function normalizeCompletionMap(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+
+  const next = {};
+
+  for (const [todoId, completedAt] of Object.entries(value)) {
+    if (typeof completedAt !== 'string' || !completedAt) continue;
+    if (Number.isNaN(new Date(completedAt).getTime())) continue;
+    next[String(todoId)] = completedAt;
+  }
+
+  return next;
+}
+
+export function readTodoCompletions(user) {
+  if (typeof window === 'undefined' || !user) return {};
+
+  try {
+    const raw = window.localStorage.getItem(`${COMPLETED_PREFIX}${getUserStoreKey(user)}`);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return normalizeCompletionMap(parsed);
+  } catch {
+    return {};
+  }
+}
+
+export function persistTodoCompletions(user, completions) {
+  if (typeof window === 'undefined' || !user) return;
+
+  try {
+    const key = `${COMPLETED_PREFIX}${getUserStoreKey(user)}`;
+    const normalized = normalizeCompletionMap(completions);
+
+    if (Object.keys(normalized).length > 0) {
+      window.localStorage.setItem(key, JSON.stringify(normalized));
+    } else {
+      window.localStorage.removeItem(key);
+    }
   } catch {
     return;
   }
@@ -146,6 +190,7 @@ export function clearLocalUserData(user) {
     window.localStorage.removeItem(`${PROFILE_PREFIX}${key}`);
     window.localStorage.removeItem(`${OVERDUE_PREFIX}${key}`);
     window.localStorage.removeItem(`${DEFERRED_PREFIX}${key}`);
+    window.localStorage.removeItem(`${COMPLETED_PREFIX}${key}`);
   } catch {
     return;
   }

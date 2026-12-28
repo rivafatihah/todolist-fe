@@ -402,6 +402,10 @@ export default function TaskAttachments({ todo, readOnly = false }) {
             {formatFileSize(ATTACHMENT_LIMITS.fileBytes)} · maks{' '}
             {ATTACHMENT_LIMITS.perTodo} lampiran per tugas
           </p>
+          <p className="mt-1.5 text-xs leading-relaxed text-ink-faint">
+            Gambar di sini tidak punya jadwal atau ceklis. Untuk gambar yang mengikuti
+            progres materi, gunakan tab Materi.
+          </p>
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
@@ -444,7 +448,7 @@ export default function TaskAttachments({ todo, readOnly = false }) {
             <p className="mt-1 text-xs leading-relaxed text-ink-faint">
               {readOnly
                 ? 'Tugas ini tidak memiliki lampiran yang tersimpan.'
-                : 'Simpan gambar, PDF, dokumen, atau arsip pendukung tugas di sini.'}
+                : 'Simpan gambar tanpa jadwal, PDF, dokumen, atau arsip pendukung tugas di sini.'}
             </p>
           </div>
         ) : (

@@ -5,11 +5,14 @@ import { useEffect, useId, useRef, useState } from 'react';
 import {
   ATTACHMENT_ACCEPT,
   ATTACHMENT_LIMITS,
+  MATERIAL_IMAGE_ACCEPT,
   MATERIAL_LIMITS,
   formatFileSize,
   validateAttachmentFile,
+  validateMaterialImage,
 } from '@/lib/task-library';
 import { useDashboard } from './dashboard-provider';
+import MaterialScheduleFields from './material-schedule-fields';
 
 let draftSequence = 0;
 
@@ -23,6 +26,12 @@ export function createMaterialDraft() {
     id: nextDraftId('material'),
     judul: '',
     isi: '',
+    followTask: true,
+    startDate: '',
+    startTime: '',
+    endDate: '',
+    endTime: '',
+    images: [],
   };
 }
 
@@ -30,6 +39,25 @@ export function releaseDraftAttachments(items) {
   for (const item of items || []) {
     if (item?.previewUrl) URL.revokeObjectURL(item.previewUrl);
   }
+}
+
+export function releaseDraftMaterials(items) {
+  for (const material of items || []) {
+    for (const image of material?.images || []) {
+      if (image?.previewUrl) URL.revokeObjectURL(image.previewUrl);
+    }
+  }
+}
+
+function buildMaterialImageDraft(file) {
+  const meta = validateMaterialImage(file);
+
+  return {
+    id: nextDraftId('material-image'),
+    file,
+    meta,
+    previewUrl: URL.createObjectURL(file),
+  };
 }
 
 function ChevronIcon({ className = 'h-2.5 w-2.5' }) {
@@ -108,6 +136,7 @@ export default function QuickAddLibrary({
   setMaterials,
   attachments,
   setAttachments,
+  taskSchedule = null,
   disabled = false,
 }) {
   const { notify } = useDashboard();
@@ -115,6 +144,7 @@ export default function QuickAddLibrary({
   const [error, setError] = useState('');
   const inputRef = useRef(null);
   const attachmentsRef = useRef(attachments);
+  const materialsRef = useRef(materials);
   const sectionId = useId();
   const inputId = useId();
 
@@ -122,7 +152,17 @@ export default function QuickAddLibrary({
     attachmentsRef.current = attachments;
   }, [attachments]);
 
-  useEffect(() => () => releaseDraftAttachments(attachmentsRef.current), []);
+  useEffect(() => {
+    materialsRef.current = materials;
+  }, [materials]);
+
+  useEffect(
+    () => () => {
+      releaseDraftAttachments(attachmentsRef.current);
+      releaseDraftMaterials(materialsRef.current);
+    },
+    []
+  );
 
   function handleToggle() {
     if (disabled) return;
@@ -141,7 +181,84 @@ export default function QuickAddLibrary({
   }
 
   function removeMaterial(id) {
+    const target = materials.find((item) => item.id === id);
+    if (target) releaseDraftMaterials([target]);
     setMaterials((prev) => prev.filter((item) => item.id !== id));
+  }
+
+  function handleFollowTaskChange(material, followTask) {
+    if (followTask) {
+      updateMaterial(material.id, { followTask: true });
+      return;
+    }
+
+    const patch = { followTask: false };
+
+    if (!material.startDate && taskSchedule) {
+      patch.startDate = taskSchedule.startDate || '';
+      patch.startTime = taskSchedule.startTime || '';
+      patch.endDate = taskSchedule.endDate || taskSchedule.startDate || '';
+      patch.endTime = taskSchedule.endTime || '';
+    }
+
+    updateMaterial(material.id, patch);
+  }
+
+  function handleMaterialImageInput(materialId, event) {
+    const files = Array.from(event.target.files || []);
+    event.target.value = '';
+    if (disabled || !files.length) return;
+
+    const target = materials.find((item) => item.id === materialId);
+    const existing = target?.images || [];
+    const remaining = MATERIAL_LIMITS.imagesPerMaterial - existing.length;
+
+    if (remaining <= 0) {
+      const message = `Maksimal ${MATERIAL_LIMITS.imagesPerMaterial} gambar per materi.`;
+      setError(message);
+      notify(message, 'error', { force: true });
+      return;
+    }
+
+    const accepted = [];
+    const failures = [];
+
+    for (const file of files) {
+      if (accepted.length >= remaining) {
+        failures.push(`Maksimal ${MATERIAL_LIMITS.imagesPerMaterial} gambar per materi.`);
+        break;
+      }
+
+      try {
+        accepted.push(buildMaterialImageDraft(file));
+      } catch (err) {
+        failures.push(err.message || `Gagal menambahkan "${file.name}".`);
+      }
+    }
+
+    if (accepted.length > 0) {
+      updateMaterial(materialId, { images: [...existing, ...accepted] });
+    }
+
+    if (failures.length > 0) {
+      const message =
+        failures.length > 1
+          ? `${failures[0]} (${failures.length} file dilewati.)`
+          : failures[0];
+      setError(message);
+      notify(message, 'error', { force: true });
+    } else {
+      setError('');
+    }
+  }
+
+  function removeMaterialImage(materialId, imageId) {
+    const target = materials.find((item) => item.id === materialId);
+    const image = target?.images?.find((item) => item.id === imageId);
+    if (image?.previewUrl) URL.revokeObjectURL(image.previewUrl);
+    updateMaterial(materialId, {
+      images: (target?.images || []).filter((item) => item.id !== imageId),
+    });
   }
 
   function removeAttachment(id) {
@@ -303,6 +420,93 @@ export default function QuickAddLibrary({
                   <p className="mt-1 text-right text-xs text-ink-faint">
                     {material.isi.length}/{MATERIAL_LIMITS.contentLength}
                   </p>
+
+                  <MaterialScheduleFields
+                    idPrefix={`draft-${material.id}`}
+                    followTask={material.followTask !== false}
+                    onFollowTaskChange={(checked) =>
+                      handleFollowTaskChange(material, checked)
+                    }
+                    startDate={material.startDate || ''}
+                    startTime={material.startTime || ''}
+                    endDate={material.endDate || ''}
+                    endTime={material.endTime || ''}
+                    onChange={(field, value) =>
+                      updateMaterial(material.id, { [field]: value })
+                    }
+                    taskEntry={taskSchedule}
+                    disabled={disabled}
+                  />
+
+                  <div className="mt-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-ink-faint">
+                        Gambar materi ({(material.images || []).length}/
+                        {MATERIAL_LIMITS.imagesPerMaterial})
+                      </span>
+                      <label
+                        htmlFor={`material-image-input-${material.id}`}
+                        className={`inline-flex cursor-pointer items-center rounded-lg border border-line/90 bg-paper px-2.5 py-1.5 text-xs font-semibold text-ink-soft transition hover:border-lilac-300 hover:bg-lilac-50 hover:text-ink focus-within:ring-2 focus-within:ring-lilac-400 ${
+                          disabled ||
+                          (material.images || []).length >= MATERIAL_LIMITS.imagesPerMaterial
+                            ? 'pointer-events-none opacity-50'
+                            : ''
+                        }`}
+                      >
+                        Pilih gambar
+                      </label>
+                      <input
+                        id={`material-image-input-${material.id}`}
+                        type="file"
+                        multiple
+                        accept={MATERIAL_IMAGE_ACCEPT}
+                        disabled={
+                          disabled ||
+                          (material.images || []).length >= MATERIAL_LIMITS.imagesPerMaterial
+                        }
+                        onChange={(event) =>
+                          handleMaterialImageInput(material.id, event)
+                        }
+                        className="sr-only"
+                      />
+                    </div>
+                    {(material.images || []).length > 0 && (
+                      <ul className="mt-2 flex flex-wrap gap-2">
+                        {(material.images || []).map((image) => (
+                          <li
+                            key={image.id}
+                            className="relative h-16 w-16 overflow-hidden rounded-lg border border-line bg-lilac-50"
+                          >
+                            <Image
+                              src={image.previewUrl}
+                              alt={image.meta?.name || 'Gambar materi'}
+                              fill
+                              unoptimized
+                              sizes="64px"
+                              className="object-cover"
+                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                removeMaterialImage(material.id, image.id)
+                              }
+                              disabled={disabled}
+                              aria-label={`Hapus gambar "${image.meta?.name || 'materi'}"`}
+                              className="absolute right-1 top-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-ink/75 text-cream transition hover:bg-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              <svg viewBox="0 0 16 16" className="h-2.5 w-2.5" fill="none" aria-hidden="true">
+                                <path d="m4 4 8 8m0-8-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                              </svg>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <p className="mt-1.5 text-xs leading-relaxed text-ink-faint">
+                      Gambar di materi ikut jadwal &amp; ceklis materi. Untuk gambar
+                      tanpa jadwal, pakai Lampiran.
+                    </p>
+                  </div>
                 </li>
               ))}
             </ul>

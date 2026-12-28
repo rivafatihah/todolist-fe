@@ -96,7 +96,7 @@ export default function DayDetailDialog({
           {STATUS_LIST.map((status) => (
             <span
               key={status}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-soft"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium text-ink-soft"
             >
               <span
                 aria-hidden="true"
@@ -161,7 +161,7 @@ export default function DayDetailDialog({
                         >
                           {todo.judul}
                         </p>
-                        <span className={`shrink-0 text-xs font-medium ${meta.textClass}`}>
+                        <span className={`shrink-0 whitespace-nowrap text-right text-xs font-medium ${meta.textClass}`}>
                           {meta.shortLabel}
                         </span>
                       </div>

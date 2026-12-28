@@ -1,4 +1,4 @@
-import { TODO_STATUS, getTodoStatus } from './todo-status';
+import { TODO_STATUS, getMaterialStatus, getTodoStatus } from './todo-status';
 
 export const WEEKDAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
@@ -86,6 +86,181 @@ export function normalizeScheduleEntry(value) {
   }
 
   return { startDate, startTime, endDate, endTime };
+}
+
+function scheduleStartKey(entry) {
+  return `${entry.startDate}T${entry.startTime || '00:00'}`;
+}
+
+function scheduleEndKey(entry) {
+  return `${entry.endDate}T${entry.endTime || '23:59'}`;
+}
+
+export function isScheduleWithin(inner, outer) {
+  const innerEntry = normalizeScheduleEntry(inner);
+  const outerEntry = normalizeScheduleEntry(outer);
+
+  if (!innerEntry || !outerEntry) return false;
+
+  return (
+    scheduleStartKey(outerEntry) <= scheduleStartKey(innerEntry) &&
+    scheduleEndKey(innerEntry) <= scheduleEndKey(outerEntry)
+  );
+}
+
+export function mergeScheduleEntries(first, second) {
+  const left = normalizeScheduleEntry(first);
+  const right = normalizeScheduleEntry(second);
+
+  if (!left) return right;
+  if (!right) return left;
+
+  const startSource =
+    scheduleStartKey(left) <= scheduleStartKey(right) ? left : right;
+  const endSource =
+    scheduleEndKey(left) >= scheduleEndKey(right) ? left : right;
+
+  return normalizeScheduleEntry({
+    startDate: startSource.startDate,
+    startTime: startSource.startTime,
+    endDate: endSource.endDate,
+    endTime: endSource.endTime,
+  });
+}
+
+export function getScheduleStartAt(entry) {
+  const normalized = normalizeScheduleEntry(entry);
+  const date = parseDateKey(normalized?.startDate);
+  if (!date) return null;
+
+  if (normalized.startTime) {
+    const [hours, minutes] = normalized.startTime.split(':').map(Number);
+    date.setHours(hours, minutes, 0, 0);
+  } else {
+    date.setHours(0, 0, 0, 0);
+  }
+
+  return date;
+}
+
+export function getScheduleEndAt(entry) {
+  const normalized = normalizeScheduleEntry(entry);
+  const date = parseDateKey(normalized?.endDate);
+  if (!date) return null;
+
+  if (normalized.endTime) {
+    const [hours, minutes] = normalized.endTime.split(':').map(Number);
+    date.setHours(hours, minutes, 0, 0);
+  } else {
+    date.setHours(23, 59, 59, 999);
+  }
+
+  return date;
+}
+
+export function getMaterialSchedule(material, taskEntry) {
+  return (
+    normalizeScheduleEntry(material?.schedule) ||
+    normalizeScheduleEntry(taskEntry)
+  );
+}
+
+export function isMaterialScheduleCustom(material) {
+  return Boolean(normalizeScheduleEntry(material?.schedule));
+}
+
+export function isMaterialOverdue(material, taskEntry, now = new Date()) {
+  if (!material || getMaterialStatus(material) === TODO_STATUS.SELESAI) return false;
+
+  const entry = getMaterialSchedule(material, taskEntry);
+  if (!entry) return false;
+
+  const end = getScheduleEndAt(entry);
+  return Boolean(end) && end.getTime() < now.getTime();
+}
+
+export function formatScheduleRange(entry) {
+  const normalized = normalizeScheduleEntry(entry);
+  if (!normalized) return 'Tanpa jadwal';
+
+  const startClock = formatTimeLabel(normalized.startTime);
+  const endClock = formatTimeLabel(normalized.endTime);
+
+  if (normalized.startDate === normalized.endDate) {
+    const range =
+      startClock && endClock
+        ? `${startClock} – ${endClock}`
+        : startClock || endClock;
+    return range
+      ? `${formatFullDate(normalized.startDate)} · ${range}`
+      : formatFullDate(normalized.startDate);
+  }
+
+  const startLabel = `${formatFullDate(normalized.startDate)}${
+    startClock ? ` · ${startClock}` : ''
+  }`;
+  const endLabel = `${formatFullDate(normalized.endDate)}${
+    endClock ? ` · ${endClock}` : ''
+  }`;
+
+  return `${startLabel} – ${endLabel}`;
+}
+
+export function getLocalDateTimeParts(value = new Date()) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return { date: '', time: '' };
+
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+
+  return { date: dateKey(date), time: `${hours}:${minutes}` };
+}
+
+export function combineDateAndTimeToIso(dateValue, timeValue) {
+  const date = parseDateKey(dateValue);
+  if (!date || !isValidTime(timeValue)) return null;
+
+  const [hours, minutes] = timeValue.split(':').map(Number);
+  date.setHours(hours, minutes, 0, 0);
+  return date.toISOString();
+}
+
+export function getTodoCompletedAt(todo, completions) {
+  if (!todo) return '';
+  const local = completions?.[String(todo.id)];
+  if (typeof local === 'string' && local) return local;
+  if (typeof todo.completed_at === 'string' && todo.completed_at) return todo.completed_at;
+  return '';
+}
+
+export function getTodoCompletedDateKey(todo, completions) {
+  const completedAt = getTodoCompletedAt(todo, completions);
+  if (!completedAt) return '';
+
+  const parsed = new Date(completedAt);
+  return Number.isNaN(parsed.getTime()) ? '' : dateKey(parsed);
+}
+
+const completionDateTimeFormatter = new Intl.DateTimeFormat('id-ID', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
+
+export function formatCompletionDateTime(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return completionDateTimeFormatter.format(date);
+}
+
+export function formatCompletionTime(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return formatTimeLabel(`${hours}:${minutes}`);
 }
 
 export function getScheduleValidationMessage({

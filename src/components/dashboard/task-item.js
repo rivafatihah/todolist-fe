@@ -1,21 +1,27 @@
 'use client';
 
+import Link from 'next/link';
 import { useId, useState } from 'react';
 import {
+  formatCompletionDateTime,
+  formatCompletionTime,
   formatFullDate,
   formatRelativeDate,
   formatTimeLabel,
   getCreatedDateKey,
   getScheduleValidationMessage,
+  getTodoCompletedAt,
   getTodoEndKey,
   getTodoSchedule,
   getTodoStartKey,
   isTodoOverdue,
+  normalizeScheduleEntry,
 } from '@/lib/calendar';
+import { findTaskScheduleConflict } from '@/lib/schedule-guard';
 import { STATUS_META, TODO_STATUS, getTodoStatus } from '@/lib/todo-status';
+import CompletionDialog from './completion-dialog';
 import ConfirmDialog from './confirm-dialog';
 import { useDashboard } from './dashboard-provider';
-import TaskDetailDialog from './task-detail-dialog';
 import { useTaskLibrary } from './task-library-provider';
 
 const fieldClass =
@@ -100,7 +106,7 @@ function StatusMark({ status }) {
   const meta = STATUS_META[status];
 
   return (
-    <span className={`inline-flex items-center gap-1.5 font-medium ${meta.textClass}`}>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap font-medium ${meta.textClass}`}>
       <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`} />
       {meta.shortLabel}
     </span>
@@ -128,6 +134,21 @@ function ActionButton({ label, onClick, disabled, tone = 'neutral', compact = fa
     >
       {children}
     </button>
+  );
+}
+
+function sameSchedule(left, right) {
+  const a = normalizeScheduleEntry(left);
+  const b = normalizeScheduleEntry(right);
+
+  if (!a && !b) return true;
+  if (!a || !b) return false;
+
+  return (
+    a.startDate === b.startDate &&
+    a.startTime === b.startTime &&
+    a.endDate === b.endDate &&
+    a.endTime === b.endTime
   );
 }
 
@@ -170,13 +191,22 @@ export default function TaskItem({
   showActions = true,
   timeline = false,
   expandable = false,
+  detailFrom = 'tugas',
 }) {
-  const { pendingIds, schedule, toggleTodo, setTodoStatus, updateTodo, deleteTodo, notify } =
-    useDashboard();
+  const {
+    pendingIds,
+    schedule,
+    completions,
+    completeTodo,
+    setTodoStatus,
+    updateTodo,
+    deleteTodo,
+    notify,
+  } = useDashboard();
   const { getTodoCounts } = useTaskLibrary();
   const [editing, setEditing] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [detailOpen, setDetailOpen] = useState(false);
+  const [completing, setCompleting] = useState(false);
   const [editJudul, setEditJudul] = useState('');
   const [editDeskripsi, setEditDeskripsi] = useState('');
   const [editStartDate, setEditStartDate] = useState('');
@@ -198,7 +228,17 @@ export default function TaskItem({
   const locked = done;
   const libraryCounts = getTodoCounts(todo.id);
   const libraryTotal = libraryCounts.attachments + libraryCounts.materials;
-  const timeLabel = formatTimeLabel(entry?.startTime);
+  const detailHref = `/dashboard/tugas/${encodeURIComponent(String(todo.id))}${
+    detailFrom === 'ringkasan' ? '?dari=ringkasan' : ''
+  }`;
+  const hasMaterials = libraryCounts.materials > 0;
+  const pendingMaterials = libraryCounts.materialsPending;
+  const completionBlocked = !done && pendingMaterials > 0;
+  const completedAt = getTodoCompletedAt(todo, completions);
+  const timeLabel =
+    archive && done
+      ? formatCompletionTime(completedAt)
+      : formatTimeLabel(entry?.startTime);
 
   function startEditing() {
     if (isPending || locked) return;
@@ -287,6 +327,19 @@ export default function TaskItem({
       return;
     }
 
+    const nextSchedule = buildSchedule();
+    const currentSchedule = getTodoSchedule(todo, schedule);
+
+    if (!sameSchedule(nextSchedule, currentSchedule)) {
+      const conflict = await findTaskScheduleConflict(todo.id, nextSchedule);
+
+      if (conflict) {
+        setFormError(conflict);
+        notify(conflict, 'error', { force: true });
+        return;
+      }
+    }
+
     setFormError('');
 
     if (!editStartDate && scheduled) {
@@ -294,17 +347,11 @@ export default function TaskItem({
       return;
     }
 
-    await saveEdit();
+    await saveEdit(nextSchedule);
   }
 
   async function confirmAction() {
     if (!confirm) return;
-
-    if (confirm === 'complete') {
-      setConfirm(null);
-      await toggleTodo(todo);
-      return;
-    }
 
     if (confirm === 'delete') {
       setConfirm(null);
@@ -319,8 +366,20 @@ export default function TaskItem({
   }
 
   function handlePrimaryStatus() {
-    if (isPending) return;
+    if (isPending || hasMaterials) return;
     setTodoStatus(todo, inProgress ? TODO_STATUS.DITUNDA : TODO_STATUS.SEDANG);
+  }
+
+  async function handleCompleteConfirm({ completedAt: nextCompletedAt, schedule: nextSchedule, scheduleChanged }) {
+    const ok = await completeTodo(todo, {
+      completedAt: nextCompletedAt,
+      schedule: scheduleChanged ? nextSchedule : undefined,
+    });
+
+    if (!ok) return false;
+
+    setCompleting(false);
+    return true;
   }
 
   const primaryStatusLabel = inProgress
@@ -524,24 +583,28 @@ export default function TaskItem({
             title={
               locked
                 ? 'Tugas selesai terkunci dan tidak bisa dibuka kembali.'
-                : undefined
+                : completionBlocked
+                  ? `Selesaikan ${pendingMaterials} materi dulu sebelum menandai tugas selesai.`
+                  : undefined
             }
             className={`relative mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center ${
-              locked ? 'cursor-not-allowed' : 'cursor-pointer'
+              locked || completionBlocked ? 'cursor-not-allowed' : 'cursor-pointer'
             }`}
           >
             <input
               type="checkbox"
               checked={done}
               onChange={() => {
-                if (isPending || locked) return;
-                setConfirm('complete');
+                if (isPending || locked || completionBlocked) return;
+                setCompleting(true);
               }}
-              disabled={isPending || locked}
+              disabled={isPending || locked || completionBlocked}
               aria-label={
                 locked
                   ? `Tugas "${todo.judul}" sudah selesai dan terkunci`
-                  : `Tandai "${todo.judul}" selesai`
+                  : completionBlocked
+                    ? `Tugas "${todo.judul}" belum bisa diselesaikan; ${pendingMaterials} materi belum selesai`
+                    : `Tandai "${todo.judul}" selesai`
               }
               className="peer sr-only"
             />
@@ -550,7 +613,9 @@ export default function TaskItem({
               className={`flex h-[18px] w-[18px] items-center justify-center rounded-[5px] border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-lilac-400 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-cream ${
                 done
                   ? 'border-primary bg-primary text-on-primary'
-                  : 'border-ink/30 bg-paper group-hover:border-ink/50'
+                  : completionBlocked
+                    ? 'border-ink/20 bg-paper/60'
+                    : 'border-ink/30 bg-paper group-hover:border-ink/50'
               }`}
             >
               {done && (
@@ -587,7 +652,7 @@ export default function TaskItem({
               <div className="flex shrink-0 items-center gap-1">
                 {showActions && !expanded && (
                   <>
-                    {!done && !expandable && (
+                    {!done && !expandable && !hasMaterials && (
                       <ActionButton
                         label={primaryStatusLabel}
                         onClick={handlePrimaryStatus}
@@ -657,22 +722,30 @@ export default function TaskItem({
               <span aria-hidden="true" className="text-ink-faint">·</span>
               <StatusMark status={status} />
               <span aria-hidden="true" className="text-ink-faint">·</span>
-              <button
-                type="button"
-                onClick={() => {
-                  if (isPending) return;
-                  setDetailOpen(true);
+              <Link
+                href={detailHref}
+                onClick={(event) => {
+                  if (isPending) event.preventDefault();
                 }}
-                disabled={isPending}
+                aria-disabled={isPending || undefined}
+                tabIndex={isPending ? -1 : undefined}
                 title="Materi & lampiran"
                 aria-label={`Buka materi dan lampiran "${todo.judul}"`}
-                className="inline-flex items-center gap-1 font-medium text-ink-faint transition hover:text-lilac-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-60"
+                className={`inline-flex items-center gap-1 font-medium text-ink-faint transition hover:text-lilac-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 ${
+                  isPending ? 'pointer-events-none opacity-60' : ''
+                }`}
               >
                 <PaperclipIcon />
                 <span className="hidden sm:inline">Materi</span>
                 {libraryTotal > 0 && <span className="tabular-nums">{libraryTotal}</span>}
-              </button>
+              </Link>
             </div>
+
+            {completionBlocked && (
+              <p className="mt-1.5 text-xs font-medium text-lilac-700">
+                Selesaikan {pendingMaterials} materi lagi untuk menandai tugas selesai.
+              </p>
+            )}
 
             {expandable && expanded && (
               <div
@@ -700,6 +773,12 @@ export default function TaskItem({
                   {locked && (
                     <p className="rounded-xl border border-mint-200 bg-mint-50 px-3 py-2 text-xs leading-relaxed text-mint-700">
                       Tugas selesai terkunci. Materi &amp; lampiran hanya bisa dilihat.
+                    </p>
+                  )}
+
+                  {completionBlocked && (
+                    <p className="rounded-xl border border-lilac-200 bg-lilac-50/80 px-3 py-2 text-xs leading-relaxed text-lilac-700">
+                      Selesaikan {pendingMaterials} materi lagi sebelum menandai tugas ini selesai.
                     </p>
                   )}
 
@@ -734,6 +813,13 @@ export default function TaskItem({
                     </div>
                   )}
 
+                  {done && (
+                    <p className="rounded-xl border border-mint-200 bg-mint-50 px-3 py-2 text-xs leading-relaxed text-mint-700">
+                      <span className="font-semibold">Selesai pada:</span>{' '}
+                      {formatCompletionDateTime(completedAt) || '—'}
+                    </p>
+                  )}
+
                   <div className="flex flex-col gap-2.5 rounded-xl border border-line bg-paper/80 p-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-ink-soft">
                       <span className="inline-flex items-baseline gap-1.5">
@@ -749,22 +835,27 @@ export default function TaskItem({
                         </span>
                       </span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setDetailOpen(true)}
-                      disabled={isPending}
-                      className="inline-flex min-h-8 items-center justify-center rounded-lg border border-line bg-cream/60 px-3 py-1.5 text-xs font-semibold text-lilac-700 transition hover:border-lilac-300 hover:bg-lilac-50 hover:text-lilac-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-60"
+                    <Link
+                      href={detailHref}
+                      onClick={(event) => {
+                        if (isPending) event.preventDefault();
+                      }}
+                      aria-disabled={isPending || undefined}
+                      tabIndex={isPending ? -1 : undefined}
+                      className={`inline-flex min-h-8 items-center justify-center rounded-lg border border-line bg-cream/60 px-3 py-1.5 text-xs font-semibold text-lilac-700 transition hover:border-lilac-300 hover:bg-lilac-50 hover:text-lilac-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 ${
+                        isPending ? 'pointer-events-none opacity-60' : ''
+                      }`}
                     >
                       Buka materi &amp; lampiran
-                    </button>
+                    </Link>
                   </div>
 
                   <div
                     className={`flex flex-col gap-2 border-t border-line/70 pt-3 sm:flex-row sm:items-center ${
-                      done ? 'sm:justify-end' : 'sm:justify-between'
+                      done || hasMaterials ? 'sm:justify-end' : 'sm:justify-between'
                     }`}
                   >
-                    {!done && (
+                    {!done && !hasMaterials && (
                       <button
                         type="button"
                         onClick={handlePrimaryStatus}
@@ -811,23 +902,27 @@ export default function TaskItem({
         </>
       )}
 
-      <TaskDetailDialog
-        open={detailOpen}
-        todo={todo}
-        onClose={() => setDetailOpen(false)}
-      />
-      <ConfirmDialog
-        open={confirm === 'complete'}
-        title="Tandai tugas ini selesai?"
-        description={`"${todo.judul}" akan dikunci: tidak bisa diedit, dibuka kembali, atau diubah materi & lampirannya. Kamu masih bisa menghapusnya.`}
-        confirmLabel="Tandai selesai"
-        onConfirm={confirmAction}
-        onCancel={() => setConfirm(null)}
-      />
+      {completing && (
+        <CompletionDialog
+          open
+          kind="task"
+          title="Tandai tugas ini selesai?"
+          description={`"${todo.judul}" akan dikunci: tidak bisa diedit, dibuka kembali, atau diubah materi & lampirannya. Kamu masih bisa menghapusnya.`}
+          schedule={entry}
+          completedAt={new Date().toISOString()}
+          confirmLabel="Tandai selesai"
+          validateSchedule={async (candidate, { scheduleChanged } = {}) => {
+            if (!scheduleChanged) return '';
+            return findTaskScheduleConflict(todo.id, candidate);
+          }}
+          onConfirm={handleCompleteConfirm}
+          onCancel={() => setCompleting(false)}
+        />
+      )}
       <ConfirmDialog
         open={confirm === 'delete'}
         title="Hapus tugas ini?"
-        description={`"${todo.judul}" akan dihapus beserta jadwalnya. Kamu masih punya beberapa detik untuk mengurungkannya lewat notifikasi.`}
+        description={`"${todo.judul}" akan dihapus beserta jadwal, materi, dan lampirannya. Kamu masih punya beberapa detik untuk mengurungkannya lewat notifikasi.`}
         confirmLabel="Hapus tugas"
         tone="danger"
         onConfirm={confirmAction}

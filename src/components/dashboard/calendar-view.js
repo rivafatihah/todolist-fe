@@ -272,7 +272,7 @@ export default function CalendarView() {
                 Status
               </span>
               {STATUS_LIST.map((status) => (
-                <span key={status} className="inline-flex items-center gap-1.5">
+                <span key={status} className="inline-flex items-center gap-1.5 whitespace-nowrap">
                   <span
                     aria-hidden="true"
                     className={`h-1.5 w-1.5 rounded-full ${STATUS_META[status].dotClass}`}

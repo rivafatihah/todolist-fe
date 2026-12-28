@@ -2,16 +2,24 @@
 
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
-import { getScheduleValidationMessage, todayKey } from '@/lib/calendar';
+import {
+  formatScheduleRange,
+  getScheduleValidationMessage,
+  mergeScheduleEntries,
+  normalizeScheduleEntry,
+  todayKey,
+} from '@/lib/calendar';
 import {
   addAttachment,
   addMaterial,
   validateMaterialInput,
 } from '@/lib/task-library';
 import { STATUS_LIST, STATUS_META, TODO_STATUS } from '@/lib/todo-status';
+import ConfirmDialog from './confirm-dialog';
 import { useDashboard } from './dashboard-provider';
 import QuickAddLibrary, {
   releaseDraftAttachments,
+  releaseDraftMaterials,
 } from './quick-add-library';
 import { useTaskLibrary } from './task-library-provider';
 
@@ -29,20 +37,73 @@ const STATUS_OPTIONS = STATUS_LIST.map((value) => ({
 function collectDraftMaterials(materials) {
   const items = [];
 
-  for (const entry of materials) {
+  for (const [index, entry] of materials.entries()) {
     const judul = entry.judul.trim();
     const isi = entry.isi.trim();
+    const images = Array.isArray(entry.images) ? entry.images : [];
 
-    if (!judul && !isi) continue;
+    if (!judul && !isi && images.length === 0) continue;
 
     try {
-      items.push(validateMaterialInput({ judul, isi }));
+      const normalized = validateMaterialInput({
+        judul,
+        isi,
+        imageCount: images.length,
+      });
+
+      let schedule = null;
+
+      if (entry.followTask === false) {
+        if (!entry.startDate) {
+          return {
+            error: `Tanggal mulai materi ${index + 1} wajib diisi bila tidak mengikuti jadwal tugas.`,
+          };
+        }
+
+        const materialEndDate = entry.endDate || entry.startDate;
+        const scheduleError = getScheduleValidationMessage({
+          startDate: entry.startDate,
+          startTime: entry.startTime,
+          endDate: materialEndDate,
+          endTime: entry.endTime,
+          requireFuture: true,
+        });
+
+        if (scheduleError) {
+          return { error: `Materi ${index + 1}: ${scheduleError}` };
+        }
+
+        schedule = normalizeScheduleEntry({
+          startDate: entry.startDate,
+          startTime: entry.startTime,
+          endDate: materialEndDate,
+          endTime: entry.endTime,
+        });
+      }
+
+      items.push({
+        ...normalized,
+        schedule,
+        images: images.map((image) => image.file),
+      });
     } catch (error) {
       return { error: error.message || 'Materi tidak valid.' };
     }
   }
 
   return { items };
+}
+
+function sameScheduleEntry(left, right) {
+  if (!left && !right) return true;
+  if (!left || !right) return false;
+
+  return (
+    left.startDate === right.startDate &&
+    left.startTime === right.startTime &&
+    left.endDate === right.endDate &&
+    left.endTime === right.endTime
+  );
 }
 
 function ChevronIcon({ className = 'h-2.5 w-2.5' }) {
@@ -244,6 +305,18 @@ export default function NewTaskForm({
   const [materials, setMaterials] = useState([]);
   const [attachments, setAttachments] = useState([]);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [pendingExtension, setPendingExtension] = useState(null);
+
+  function buildHeaderEntry() {
+    if (!startDate) return null;
+
+    return normalizeScheduleEntry({
+      startDate,
+      startTime,
+      endDate: endDate || startDate,
+      endTime,
+    });
+  }
 
   function handleStartDateChange(value) {
     setStartDate(value);
@@ -253,40 +326,12 @@ export default function NewTaskForm({
     }
   }
 
-  async function handleSubmit(event) {
-    event.preventDefault();
-
+  async function persistTask({ headerEntry, items }) {
     const title = judul.trim();
-    if (!title || submitting) return;
-
-    const resolvedEndDate = endDate || startDate;
-    const validation = getScheduleValidationMessage({
-      startDate,
-      startTime,
-      endDate: resolvedEndDate,
-      endTime,
-      requireFuture: true,
-    });
-
-    if (validation) {
-      setFormError(validation);
-      notify(validation, 'error', { force: true });
-      return;
-    }
-
-    const draftMaterials = collectDraftMaterials(materials);
-
-    if (draftMaterials.error) {
-      setFormError(draftMaterials.error);
-      notify(draftMaterials.error, 'error', { force: true });
-      if (!libraryOpen) setLibraryOpen(true);
-      return;
-    }
-
-    const cleanStartDate = startDate || null;
-    const cleanEndDate = startDate ? resolvedEndDate || null : null;
-    const cleanStartTime = startDate ? startTime || null : null;
-    const cleanEndTime = startDate ? endTime || null : null;
+    const cleanStartDate = headerEntry?.startDate || null;
+    const cleanEndDate = headerEntry?.endDate || null;
+    const cleanStartTime = headerEntry?.startTime || null;
+    const cleanEndTime = headerEntry?.endTime || null;
     const cleanDescription = deskripsi.trim() || null;
 
     const photoAttachment = attachments.find((item) =>
@@ -319,7 +364,7 @@ export default function NewTaskForm({
 
     const failures = [];
 
-    for (const material of draftMaterials.items) {
+    for (const material of items) {
       try {
         await addMaterial(created.id, user, material);
       } catch (error) {
@@ -337,11 +382,13 @@ export default function NewTaskForm({
       }
     }
 
-    if (draftMaterials.items.length > 0 || attachments.length > 0) {
+    if (items.length > 0 || attachments.length > 0) {
       refreshTodoCount(created.id);
     }
 
     releaseDraftAttachments(attachments);
+    releaseDraftMaterials(materials);
+    setPendingExtension(null);
     setMaterials([]);
     setAttachments([]);
     setLibraryOpen(false);
@@ -372,8 +419,8 @@ export default function NewTaskForm({
     if (failures.length === 0) {
       const extras = [];
 
-      if (draftMaterials.items.length > 0) {
-        extras.push(`${draftMaterials.items.length} materi`);
+      if (items.length > 0) {
+        extras.push(`${items.length} materi`);
       }
       if (attachments.length > 0) {
         extras.push(`${attachments.length} lampiran`);
@@ -387,6 +434,78 @@ export default function NewTaskForm({
     }
 
     onCreated?.(created);
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+
+    const title = judul.trim();
+    if (!title || submitting) return;
+
+    const resolvedEndDate = endDate || startDate;
+    const validation = getScheduleValidationMessage({
+      startDate,
+      startTime,
+      endDate: resolvedEndDate,
+      endTime,
+      requireFuture: true,
+    });
+
+    if (validation) {
+      setFormError(validation);
+      notify(validation, 'error', { force: true });
+      return;
+    }
+
+    const draftMaterials = collectDraftMaterials(materials);
+
+    if (draftMaterials.error) {
+      setFormError(draftMaterials.error);
+      notify(draftMaterials.error, 'error', { force: true });
+      if (!libraryOpen) setLibraryOpen(true);
+      return;
+    }
+
+    const headerEntry = buildHeaderEntry();
+    const customSchedules = draftMaterials.items
+      .map((item) => item.schedule)
+      .filter(Boolean);
+    let effectiveHeader = headerEntry;
+
+    if (customSchedules.length > 0) {
+      const merged = customSchedules.reduce(
+        (current, schedule) => mergeScheduleEntries(current, schedule),
+        headerEntry || null
+      );
+
+      if (headerEntry && !sameScheduleEntry(headerEntry, merged)) {
+        setPendingExtension({
+          from: headerEntry,
+          proposed: merged,
+          items: draftMaterials.items,
+        });
+        return;
+      }
+
+      effectiveHeader = merged;
+    }
+
+    await persistTask({ headerEntry: effectiveHeader, items: draftMaterials.items });
+  }
+
+  async function handleConfirmExtension() {
+    if (!pendingExtension || submitting) return;
+
+    const pending = pendingExtension;
+    setPendingExtension(null);
+    setStartDate(pending.proposed.startDate);
+    setStartTime(pending.proposed.startTime);
+    setEndDate(pending.proposed.endDate);
+    setEndTime(pending.proposed.endTime);
+    await persistTask({
+      headerEntry: pending.proposed,
+      items: pending.items,
+    });
   }
 
   const feedback = formError ? (
@@ -409,7 +528,23 @@ export default function NewTaskForm({
       setMaterials={setMaterials}
       attachments={attachments}
       setAttachments={setAttachments}
+      taskSchedule={buildHeaderEntry()}
       disabled={submitting}
+    />
+  );
+
+  const extensionDialog = (
+    <ConfirmDialog
+      open={Boolean(pendingExtension)}
+      title="Perpanjang tenggat tugas?"
+      description={
+        pendingExtension
+          ? `Jadwal tugas saat ini ${formatScheduleRange(pendingExtension.from)}. Ada materi yang dijadwalkan di luar rentang itu. Perpanjang jadwal tugas menjadi ${formatScheduleRange(pendingExtension.proposed)}?`
+          : ''
+      }
+      confirmLabel="Perpanjang & simpan"
+      onConfirm={handleConfirmExtension}
+      onCancel={() => setPendingExtension(null)}
     />
   );
 
@@ -601,6 +736,7 @@ export default function NewTaskForm({
           </button>
         </div>
       </div>
+      {extensionDialog}
     </form>
   );
 }

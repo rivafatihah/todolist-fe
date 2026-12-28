@@ -14,7 +14,12 @@ import { useDashboard } from './dashboard-provider';
 
 const TaskLibraryContext = createContext(null);
 
-const emptyCount = Object.freeze({ attachments: 0, materials: 0 });
+const emptyCount = Object.freeze({
+  attachments: 0,
+  materials: 0,
+  materialsDone: 0,
+  materialsPending: 0,
+});
 
 export default function TaskLibraryProvider({ children }) {
   const { user, todos, loading } = useDashboard();

@@ -15,7 +15,7 @@ export const STATUS_LIST = [
 export const STATUS_META = {
   [TODO_STATUS.BELUM]: {
     label: 'Belum dikerjakan',
-    shortLabel: 'Belum',
+    shortLabel: 'Belum dikerjakan',
     dotClass: 'bg-ink/25',
     selectedDotClass: 'bg-cream/40',
     chipClass: 'border-line bg-cream/70 text-ink-soft',
@@ -25,7 +25,7 @@ export const STATUS_META = {
   },
   [TODO_STATUS.SEDANG]: {
     label: 'Sedang dikerjakan',
-    shortLabel: 'Sedang',
+    shortLabel: 'Sedang dikerjakan',
     dotClass: 'bg-lilac-400',
     selectedDotClass: 'bg-lilac-300',
     chipClass: 'border-lilac-200 bg-lilac-50 text-lilac-600',
@@ -35,7 +35,7 @@ export const STATUS_META = {
   },
   [TODO_STATUS.DITUNDA]: {
     label: 'Ditunda',
-    shortLabel: 'Tunda',
+    shortLabel: 'Ditunda',
     dotClass: 'bg-lilac-300',
     selectedDotClass: 'bg-lilac-200',
     chipClass: 'border-lilac-200 bg-lilac-50/80 text-lilac-700',
@@ -45,7 +45,7 @@ export const STATUS_META = {
   },
   [TODO_STATUS.SELESAI]: {
     label: 'Selesai dikerjakan',
-    shortLabel: 'Selesai',
+    shortLabel: 'Selesai dikerjakan',
     dotClass: 'bg-mint-500',
     selectedDotClass: 'bg-mint-300',
     chipClass: 'border-mint-200 bg-mint-50 text-mint-700',
@@ -76,6 +76,10 @@ export function normalizeTodoStatus(status, isDone = false) {
 
 export function getTodoStatus(todo) {
   return normalizeTodoStatus(todo?.status, Boolean(todo?.is_done));
+}
+
+export function getMaterialStatus(material) {
+  return normalizeTodoStatus(material?.status);
 }
 
 export function isTodoSelesai(todo) {

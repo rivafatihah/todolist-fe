@@ -3,10 +3,12 @@
 import { useMemo } from 'react';
 import Link from 'next/link';
 import {
+  formatCompletionDateTime,
   formatLongDay,
   formatScheduleMoment,
   getCreatedDateKey,
   getLastNDays,
+  getTodoCompletedAt,
   getTodoEndKey,
   getTodoSchedule,
   getTodoStartAt,
@@ -30,7 +32,8 @@ function Arrow() {
 }
 
 export default function OverviewView() {
-  const { firstName, displayName, loading, stats, todos, schedule } = useDashboard();
+  const { firstName, displayName, loading, stats, todos, schedule, completions } =
+    useDashboard();
   const today = todayKey();
 
   const activity = useMemo(
@@ -76,7 +79,19 @@ export default function OverviewView() {
     [stats.active, schedule, today]
   );
 
-  const recentDone = stats.done.slice(0, 3);
+  const recentDone = useMemo(
+    () =>
+      [...stats.done]
+        .sort((left, right) => {
+          const leftTime =
+            Date.parse(getTodoCompletedAt(left, completions) || '') || 0;
+          const rightTime =
+            Date.parse(getTodoCompletedAt(right, completions) || '') || 0;
+          return rightTime - leftTime;
+        })
+        .slice(0, 3),
+    [stats.done, completions]
+  );
 
   const summary = loading
     ? 'Menyiapkan ringkasan hari ini...'
@@ -204,6 +219,7 @@ export default function OverviewView() {
                     todo={todo}
                     index={index}
                     compact
+                    detailFrom="ringkasan"
                     archive={getTodoStatus(todo) === TODO_STATUS.SELESAI}
                   />
                 ))}
@@ -291,9 +307,17 @@ export default function OverviewView() {
                         <path d="m3.4 8.3 3 3 6.2-6.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
                     </span>
-                    <p className="truncate text-sm text-ink-faint line-through decoration-mint-500/60">
-                      {todo.judul}
-                    </p>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm text-ink-faint line-through decoration-mint-500/60">
+                        {todo.judul}
+                      </p>
+                      <p className="mt-0.5 text-xs text-ink-faint">
+                        Selesai{' '}
+                        {formatCompletionDateTime(
+                          getTodoCompletedAt(todo, completions)
+                        ) || '—'}
+                      </p>
+                    </div>
                   </li>
                 ))}
               </ul>

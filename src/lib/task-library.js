@@ -1,10 +1,13 @@
+import { normalizeScheduleEntry } from './calendar';
 import { getUserStoreKey } from './local-store';
+import { TODO_STATUS, getMaterialStatus, normalizeTodoStatus } from './todo-status';
 
 const DB_NAME = 'kiroku-library';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_ATTACHMENTS = 'attachments';
 const STORE_ATTACHMENT_BLOBS = 'attachmentBlobs';
 const STORE_MATERIALS = 'materials';
+const STORE_MATERIAL_IMAGE_BLOBS = 'materialImageBlobs';
 
 const IMAGE_TYPES = new Set([
   'image/jpeg',
@@ -64,7 +67,11 @@ export const MATERIAL_LIMITS = Object.freeze({
   perTodo: 20,
   titleLength: 120,
   contentLength: 20000,
+  imagesPerMaterial: 5,
 });
+
+export const MATERIAL_IMAGE_ACCEPT =
+  '.jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif';
 
 export const ATTACHMENT_ACCEPT =
   '.jpg,.jpeg,.png,.webp,.gif,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,image/jpeg,image/png,image/webp,image/gif,application/pdf,text/plain,text/csv,application/zip';
@@ -140,6 +147,10 @@ function openLibraryDb() {
         });
         store.createIndex('todoId', 'todoId', { unique: false });
         store.createIndex('userKey', 'userKey', { unique: false });
+      }
+
+      if (!db.objectStoreNames.contains(STORE_MATERIAL_IMAGE_BLOBS)) {
+        db.createObjectStore(STORE_MATERIAL_IMAGE_BLOBS, { keyPath: 'id' });
       }
     };
 
@@ -256,11 +267,12 @@ export function validateAttachmentFile(file) {
   };
 }
 
-export function validateMaterialInput({ judul, isi } = {}) {
+export function validateMaterialInput({ judul, isi, imageCount = 0 } = {}) {
   const content = String(isi ?? '').trim();
+  const images = Math.max(0, Number(imageCount) || 0);
 
-  if (!content) {
-    throw new TaskLibraryError('Isi materi tidak boleh kosong.');
+  if (!content && images === 0) {
+    throw new TaskLibraryError('Materi harus berisi teks atau gambar.');
   }
 
   if (content.length > MATERIAL_LIMITS.contentLength) {
@@ -269,9 +281,54 @@ export function validateMaterialInput({ judul, isi } = {}) {
     );
   }
 
+  if (images > MATERIAL_LIMITS.imagesPerMaterial) {
+    throw new TaskLibraryError(
+      `Maksimal ${MATERIAL_LIMITS.imagesPerMaterial} gambar per materi.`
+    );
+  }
+
   return {
     judul: String(judul ?? '').trim().slice(0, MATERIAL_LIMITS.titleLength),
     isi: content,
+  };
+}
+
+export function validateMaterialImage(file) {
+  const validated = validateAttachmentFile(file);
+
+  if (validated.kind !== 'image') {
+    throw new TaskLibraryError('Materi hanya bisa memuat gambar JPG, PNG, WEBP, atau GIF.');
+  }
+
+  return validated;
+}
+
+function createMaterialImageId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+
+  return `img-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function normalizeMaterialRecord(row) {
+  const images = Array.isArray(row?.images)
+    ? row.images.filter((image) => image && image.id)
+    : [];
+  const createdAt = row?.createdAt || row?.updatedAt || '';
+  const updatedAt = row?.updatedAt || createdAt;
+
+  return {
+    ...row,
+    judul: row?.judul || '',
+    isi: row?.isi || '',
+    schedule: normalizeScheduleEntry(row?.schedule),
+    images,
+    status: normalizeTodoStatus(row?.status),
+    startedAt: row?.startedAt || null,
+    completedAt: row?.completedAt || null,
+    createdAt,
+    updatedAt,
   };
 }
 
@@ -395,23 +452,33 @@ export async function listMaterials(todoId) {
   try {
     const db = await openLibraryDb();
     const rows = await getAllByIndex(db, STORE_MATERIALS, 'todoId', key);
-    return sortMaterials(rows);
+    return sortMaterials(rows.map(normalizeMaterialRecord));
   } catch (error) {
     throw toLibraryError(error);
   }
 }
 
-export async function addMaterial(todoId, user, input) {
+export async function addMaterial(todoId, user, input = {}) {
   const key = normalizeTodoId(todoId);
 
   if (!key) throw new TaskLibraryError('Tugas tidak valid.');
   if (!user) throw new TaskLibraryError('Sesi pengguna tidak ditemukan.');
 
-  const normalized = validateMaterialInput(input);
+  const imageFiles = Array.isArray(input.images) ? input.images : [];
+  const validatedImages = imageFiles.map(validateMaterialImage);
+  const normalized = validateMaterialInput({
+    judul: input.judul,
+    isi: input.isi,
+    imageCount: validatedImages.length,
+  });
+  const normalizedSchedule = normalizeScheduleEntry(input.schedule);
 
   try {
     const db = await openLibraryDb();
-    const tx = db.transaction(STORE_MATERIALS, 'readwrite');
+    const tx = db.transaction(
+      [STORE_MATERIALS, STORE_MATERIAL_IMAGE_BLOBS],
+      'readwrite'
+    );
     const done = waitForTransaction(tx);
     done.catch(() => {});
 
@@ -428,52 +495,168 @@ export async function addMaterial(todoId, user, input) {
     }
 
     const now = new Date().toISOString();
+    const images = validatedImages.map((meta) => ({
+      id: createMaterialImageId(),
+      name: meta.name,
+      type: meta.type,
+      size: meta.size,
+      kind: 'image',
+      createdAt: now,
+    }));
+
     const material = {
       todoId: key,
       userKey: getUserStoreKey(user),
       judul: normalized.judul,
       isi: normalized.isi,
+      schedule: normalizedSchedule,
+      images,
+      status: TODO_STATUS.BELUM,
+      startedAt: null,
+      completedAt: null,
       createdAt: now,
       updatedAt: now,
     };
 
     const id = await requestAsPromise(store.add(material));
+    const blobStore = tx.objectStore(STORE_MATERIAL_IMAGE_BLOBS);
+
+    images.forEach((image, index) => {
+      blobStore.add({ id: image.id, blob: imageFiles[index] });
+    });
+
     await done;
 
-    return { ...material, id };
+    return normalizeMaterialRecord({ ...material, id });
   } catch (error) {
     throw toLibraryError(error);
   }
 }
 
-export async function updateMaterial(id, input) {
-  const normalized = validateMaterialInput(input);
+export async function updateMaterial(id, input = {}) {
+  const newImageFiles = Array.isArray(input.newImages) ? input.newImages : [];
+  const validatedNewImages = newImageFiles.map(validateMaterialImage);
 
   try {
     const db = await openLibraryDb();
-    const tx = db.transaction(STORE_MATERIALS, 'readwrite');
+    const tx = db.transaction(
+      [STORE_MATERIALS, STORE_MATERIAL_IMAGE_BLOBS],
+      'readwrite'
+    );
     const done = waitForTransaction(tx);
     done.catch(() => {});
 
     const store = tx.objectStore(STORE_MATERIALS);
-    const existing = await requestAsPromise(store.get(id));
+    const existingRaw = await requestAsPromise(store.get(id));
 
-    if (!existing) {
+    if (!existingRaw) {
       tx.abort();
       throw new TaskLibraryError('Materi tidak ditemukan.');
     }
 
+    const existing = normalizeMaterialRecord(existingRaw);
+    const contentTouched = ['judul', 'isi', 'newImages', 'removeImageIds'].some(
+      (field) => input[field] !== undefined
+    );
+    const scheduleTouched = input.schedule !== undefined;
+    const statusTouched = input.status !== undefined;
+
+    const removeIds = new Set(
+      Array.isArray(input.removeImageIds) ? input.removeImageIds : []
+    );
+    const keptImages = existing.images.filter((image) => !removeIds.has(image.id));
+    const removedImages = existing.images.filter((image) => removeIds.has(image.id));
+    const totalImages = keptImages.length + validatedNewImages.length;
+
+    let content = { judul: existing.judul, isi: existing.isi };
+
+    if (contentTouched) {
+      try {
+        content = validateMaterialInput({
+          judul: input.judul !== undefined ? input.judul : existing.judul,
+          isi: input.isi !== undefined ? input.isi : existing.isi,
+          imageCount: totalImages,
+        });
+      } catch (error) {
+        tx.abort();
+        throw error;
+      }
+    }
+
+    const now = new Date().toISOString();
+    const nextStatus = statusTouched
+      ? normalizeTodoStatus(input.status)
+      : getMaterialStatus(existing);
+    const statusChanged = nextStatus !== getMaterialStatus(existing);
+
+    let startedAt = existing.startedAt;
+    if (input.startedAt !== undefined) {
+      startedAt = input.startedAt;
+    } else if (nextStatus === TODO_STATUS.SEDANG && !startedAt) {
+      startedAt = now;
+    }
+
+    let completedAt = existing.completedAt;
+    if (nextStatus === TODO_STATUS.SELESAI) {
+      completedAt =
+        input.completedAt !== undefined
+          ? input.completedAt
+          : existing.completedAt || now;
+    } else if (statusChanged || input.completedAt === null) {
+      completedAt = null;
+    }
+
+    const appendedImages = validatedNewImages.map((meta) => ({
+      id: createMaterialImageId(),
+      name: meta.name,
+      type: meta.type,
+      size: meta.size,
+      kind: 'image',
+      createdAt: now,
+    }));
+
     const updated = {
       ...existing,
-      judul: normalized.judul,
-      isi: normalized.isi,
-      updatedAt: new Date().toISOString(),
+      judul: content.judul,
+      isi: content.isi,
+      schedule: scheduleTouched
+        ? normalizeScheduleEntry(input.schedule)
+        : existing.schedule,
+      images: [...keptImages, ...appendedImages],
+      status: nextStatus,
+      startedAt,
+      completedAt,
+      updatedAt:
+        contentTouched || scheduleTouched ? now : existing.updatedAt,
     };
+
+    const blobStore = tx.objectStore(STORE_MATERIAL_IMAGE_BLOBS);
+
+    removedImages.forEach((image) => {
+      blobStore.delete(image.id);
+    });
+
+    appendedImages.forEach((image, index) => {
+      blobStore.add({ id: image.id, blob: newImageFiles[index] });
+    });
 
     store.put(updated);
     await done;
 
-    return updated;
+    return normalizeMaterialRecord(updated);
+  } catch (error) {
+    throw toLibraryError(error);
+  }
+}
+
+export async function getMaterialImageBlob(id) {
+  try {
+    const db = await openLibraryDb();
+    const tx = db.transaction(STORE_MATERIAL_IMAGE_BLOBS, 'readonly');
+    const record = await requestAsPromise(
+      tx.objectStore(STORE_MATERIAL_IMAGE_BLOBS).get(id)
+    );
+    return record?.blob ?? null;
   } catch (error) {
     throw toLibraryError(error);
   }
@@ -482,10 +665,23 @@ export async function updateMaterial(id, input) {
 export async function removeMaterial(id) {
   try {
     const db = await openLibraryDb();
-    const tx = db.transaction(STORE_MATERIALS, 'readwrite');
+    const tx = db.transaction(
+      [STORE_MATERIALS, STORE_MATERIAL_IMAGE_BLOBS],
+      'readwrite'
+    );
     const done = waitForTransaction(tx);
     done.catch(() => {});
-    tx.objectStore(STORE_MATERIALS).delete(id);
+
+    const store = tx.objectStore(STORE_MATERIALS);
+    const existingRaw = await requestAsPromise(store.get(id));
+    const existing = existingRaw ? normalizeMaterialRecord(existingRaw) : null;
+    const blobStore = tx.objectStore(STORE_MATERIAL_IMAGE_BLOBS);
+
+    if (existing) {
+      existing.images.forEach((image) => blobStore.delete(image.id));
+      store.delete(id);
+    }
+
     await done;
   } catch (error) {
     throw toLibraryError(error);
@@ -499,7 +695,7 @@ export async function getCountsForTodos(todoIds) {
   const result = {};
 
   for (const id of ids) {
-    result[id] = { attachments: 0, materials: 0 };
+    result[id] = { attachments: 0, materials: 0, materialsDone: 0, materialsPending: 0 };
   }
 
   if (!ids.length) return result;
@@ -517,18 +713,25 @@ export async function getCountsForTodos(todoIds) {
       requestAsPromise(attachmentIndex.count(IDBKeyRange.only(id)))
     );
     const materialRequests = ids.map((id) =>
-      requestAsPromise(materialIndex.count(IDBKeyRange.only(id)))
+      requestAsPromise(materialIndex.getAll(IDBKeyRange.only(id)))
     );
 
-    const [attachmentCounts, materialCounts] = await Promise.all([
+    const [attachmentCounts, materialRows] = await Promise.all([
       Promise.all(attachmentRequests),
       Promise.all(materialRequests),
     ]);
 
     ids.forEach((id, index) => {
+      const materials = materialRows[index] || [];
+      const materialsDone = materials.filter(
+        (material) => getMaterialStatus(material) === TODO_STATUS.SELESAI
+      ).length;
+
       result[id] = {
         attachments: attachmentCounts[index] || 0,
-        materials: materialCounts[index] || 0,
+        materials: materials.length,
+        materialsDone,
+        materialsPending: materials.length - materialsDone,
       };
     });
 
@@ -550,7 +753,12 @@ async function removeRecordsByIndex(db, indexName, key, predicate) {
   if (!attachmentsToRemove.length && !materialsToRemove.length) return;
 
   const tx = db.transaction(
-    [STORE_ATTACHMENTS, STORE_ATTACHMENT_BLOBS, STORE_MATERIALS],
+    [
+      STORE_ATTACHMENTS,
+      STORE_ATTACHMENT_BLOBS,
+      STORE_MATERIALS,
+      STORE_MATERIAL_IMAGE_BLOBS,
+    ],
     'readwrite'
   );
   const done = waitForTransaction(tx);
@@ -559,6 +767,7 @@ async function removeRecordsByIndex(db, indexName, key, predicate) {
   const attachmentStore = tx.objectStore(STORE_ATTACHMENTS);
   const blobStore = tx.objectStore(STORE_ATTACHMENT_BLOBS);
   const materialStore = tx.objectStore(STORE_MATERIALS);
+  const materialBlobStore = tx.objectStore(STORE_MATERIAL_IMAGE_BLOBS);
 
   for (const attachment of attachmentsToRemove) {
     attachmentStore.delete(attachment.id);
@@ -566,6 +775,8 @@ async function removeRecordsByIndex(db, indexName, key, predicate) {
   }
 
   for (const material of materialsToRemove) {
+    const images = Array.isArray(material.images) ? material.images : [];
+    images.forEach((image) => materialBlobStore.delete(image.id));
     materialStore.delete(material.id);
   }
 

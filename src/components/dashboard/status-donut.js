@@ -37,7 +37,7 @@ export default function StatusDonut({ notStarted = 0, inProgress = 0, deferred =
   return (
     <div
       role="img"
-      aria-label={`Status tugas: ${done} selesai, ${inProgress} sedang, ${deferred} ditunda, ${notStarted} belum, ${percent} persen selesai.`}
+      aria-label={`Status tugas: ${done} selesai dikerjakan, ${inProgress} sedang dikerjakan, ${deferred} ditunda, ${notStarted} belum dikerjakan, ${percent} persen selesai.`}
     >
       <div className="relative mx-auto mt-4 h-[152px] w-[152px]">
         <svg viewBox="0 0 128 128" className="h-full w-full -rotate-90" aria-hidden="true">
@@ -83,9 +83,9 @@ export default function StatusDonut({ notStarted = 0, inProgress = 0, deferred =
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-4 divide-x divide-line border-t border-line pt-4 text-center">
+      <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-4 text-center">
         {LEGEND_ORDER.map((status) => (
-          <div key={status} className="px-1">
+          <div key={status} className="min-w-0">
             <span className="flex items-center justify-center gap-1.5">
               <span
                 aria-hidden="true"
@@ -93,7 +93,7 @@ export default function StatusDonut({ notStarted = 0, inProgress = 0, deferred =
               />
               <span className="font-display text-xl text-ink">{counts[status]}</span>
             </span>
-            <span className="mt-0.5 block text-xs font-medium text-ink-faint">
+            <span className="mt-0.5 block text-xs font-medium leading-snug text-ink-faint">
               {STATUS_META[status].shortLabel}
             </span>
           </div>
