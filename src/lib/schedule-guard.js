@@ -1,5 +1,7 @@
 import {
+  formatFullDate,
   formatScheduleRange,
+  formatTimeLabel,
   getScheduleStartAt,
   isMaterialScheduleCustom,
   isScheduleWithin,
@@ -23,6 +25,25 @@ export function getMaterialStartValidationError(materialSchedule, taskEntry) {
   }
 
   return `Tanggal/jam mulai materi tidak boleh sebelum tanggal/jam mulai tugas (${formatScheduleRange(parentEntry)}).`;
+}
+
+export function getMaterialActualStartValidationError(schedule, now = new Date()) {
+  const entry = normalizeScheduleEntry(schedule);
+  if (!entry) return '';
+
+  const start = getScheduleStartAt(entry);
+  const current = now instanceof Date ? now : new Date(now);
+
+  if (!start || Number.isNaN(current.getTime()) || current.getTime() >= start.getTime()) {
+    return '';
+  }
+
+  const startClock = formatTimeLabel(entry.startTime);
+  const startLabel = `${formatFullDate(entry.startDate)}${
+    startClock ? ` · ${startClock}` : ''
+  }`;
+
+  return `Materi belum bisa dikerjakan sebelum jadwal mulai (${startLabel}).`;
 }
 
 export function getMaterialScheduleConflict(materialSchedule, taskEntry) {

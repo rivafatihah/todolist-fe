@@ -695,7 +695,13 @@ export async function getCountsForTodos(todoIds) {
   const result = {};
 
   for (const id of ids) {
-    result[id] = { attachments: 0, materials: 0, materialsDone: 0, materialsPending: 0 };
+    result[id] = {
+      attachments: 0,
+      materials: 0,
+      materialsDone: 0,
+      materialsPending: 0,
+      startedAt: '',
+    };
   }
 
   if (!ids.length) return result;
@@ -726,12 +732,26 @@ export async function getCountsForTodos(todoIds) {
       const materialsDone = materials.filter(
         (material) => getMaterialStatus(material) === TODO_STATUS.SELESAI
       ).length;
+      let startedAt = '';
+      let startedMoment = Infinity;
+
+      for (const material of materials) {
+        const value = material?.startedAt;
+        if (typeof value !== 'string' || !value) continue;
+
+        const moment = new Date(value).getTime();
+        if (Number.isNaN(moment) || moment >= startedMoment) continue;
+
+        startedAt = value;
+        startedMoment = moment;
+      }
 
       result[id] = {
         attachments: attachmentCounts[index] || 0,
         materials: materials.length,
         materialsDone,
         materialsPending: materials.length - materialsDone,
+        startedAt,
       };
     });
 

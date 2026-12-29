@@ -5,6 +5,7 @@ const PROFILE_PREFIX = 'kiroku:profile:';
 const OVERDUE_PREFIX = 'kiroku:overdue:';
 const DEFERRED_PREFIX = 'kiroku:deferred:';
 const COMPLETED_PREFIX = 'kiroku:completed:';
+const STARTED_PREFIX = 'kiroku:started:';
 
 export function getUserStoreKey(user) {
   return String(user?.id ?? user?.email ?? 'guest');
@@ -48,15 +49,15 @@ export function persistSchedule(user, schedule) {
   }
 }
 
-function normalizeCompletionMap(value) {
+function normalizeTimestampMap(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
 
   const next = {};
 
-  for (const [todoId, completedAt] of Object.entries(value)) {
-    if (typeof completedAt !== 'string' || !completedAt) continue;
-    if (Number.isNaN(new Date(completedAt).getTime())) continue;
-    next[String(todoId)] = completedAt;
+  for (const [todoId, timestamp] of Object.entries(value)) {
+    if (typeof timestamp !== 'string' || !timestamp) continue;
+    if (Number.isNaN(new Date(timestamp).getTime())) continue;
+    next[String(todoId)] = timestamp;
   }
 
   return next;
@@ -68,7 +69,7 @@ export function readTodoCompletions(user) {
   try {
     const raw = window.localStorage.getItem(`${COMPLETED_PREFIX}${getUserStoreKey(user)}`);
     const parsed = raw ? JSON.parse(raw) : {};
-    return normalizeCompletionMap(parsed);
+    return normalizeTimestampMap(parsed);
   } catch {
     return {};
   }
@@ -79,7 +80,36 @@ export function persistTodoCompletions(user, completions) {
 
   try {
     const key = `${COMPLETED_PREFIX}${getUserStoreKey(user)}`;
-    const normalized = normalizeCompletionMap(completions);
+    const normalized = normalizeTimestampMap(completions);
+
+    if (Object.keys(normalized).length > 0) {
+      window.localStorage.setItem(key, JSON.stringify(normalized));
+    } else {
+      window.localStorage.removeItem(key);
+    }
+  } catch {
+    return;
+  }
+}
+
+export function readTodoStarts(user) {
+  if (typeof window === 'undefined' || !user) return {};
+
+  try {
+    const raw = window.localStorage.getItem(`${STARTED_PREFIX}${getUserStoreKey(user)}`);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return normalizeTimestampMap(parsed);
+  } catch {
+    return {};
+  }
+}
+
+export function persistTodoStarts(user, starts) {
+  if (typeof window === 'undefined' || !user) return;
+
+  try {
+    const key = `${STARTED_PREFIX}${getUserStoreKey(user)}`;
+    const normalized = normalizeTimestampMap(starts);
 
     if (Object.keys(normalized).length > 0) {
       window.localStorage.setItem(key, JSON.stringify(normalized));
@@ -191,6 +221,7 @@ export function clearLocalUserData(user) {
     window.localStorage.removeItem(`${OVERDUE_PREFIX}${key}`);
     window.localStorage.removeItem(`${DEFERRED_PREFIX}${key}`);
     window.localStorage.removeItem(`${COMPLETED_PREFIX}${key}`);
+    window.localStorage.removeItem(`${STARTED_PREFIX}${key}`);
   } catch {
     return;
   }

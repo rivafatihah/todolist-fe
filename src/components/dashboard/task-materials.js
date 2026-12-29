@@ -14,6 +14,7 @@ import {
 } from '@/lib/calendar';
 import {
   getAggregateTaskStatus,
+  getMaterialActualStartValidationError,
   getMaterialScheduleConflict,
   getMaterialStartValidationError,
 } from '@/lib/schedule-guard';
@@ -30,6 +31,7 @@ import {
   validateMaterialInput,
 } from '@/lib/task-library';
 import { STATUS_META, TODO_STATUS, getMaterialStatus } from '@/lib/todo-status';
+import ActualStartDialog from './actual-start-dialog';
 import AlertDialog from './alert-dialog';
 import CompletionDialog from './completion-dialog';
 import ConfirmDialog from './confirm-dialog';
@@ -387,10 +389,12 @@ export default function TaskMaterials({ todo, readOnly = false }) {
   const [savingId, setSavingId] = useState(null);
   const [confirmId, setConfirmId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
+  const [startingMaterial, setStartingMaterial] = useState(null);
   const [completingMaterial, setCompletingMaterial] = useState(null);
   const [reopenTarget, setReopenTarget] = useState(null);
   const [conflict, setConflict] = useState(null);
   const [scheduleAlert, setScheduleAlert] = useState('');
+  const [startAlert, setStartAlert] = useState('');
   const imageUrlsRef = useRef({});
   const mountedRef = useRef(true);
   const addDraftRef = useRef([]);
@@ -878,7 +882,10 @@ export default function TaskMaterials({ todo, readOnly = false }) {
     setError('');
 
     try {
-      await updateMaterial(material.id, { status: TODO_STATUS.BELUM });
+      await updateMaterial(material.id, {
+        status: TODO_STATUS.BELUM,
+        startedAt: null,
+      });
       await refreshAndSync();
       notify('Materi dibuka kembali.');
     } catch (err) {
@@ -888,20 +895,83 @@ export default function TaskMaterials({ todo, readOnly = false }) {
     }
   }
 
-  async function handleToggleStart(material) {
-    if (readOnly || savingId) return;
-
-    const current = getMaterialStatus(material);
-    const next = current === TODO_STATUS.SEDANG ? TODO_STATUS.DITUNDA : TODO_STATUS.SEDANG;
+  async function changeMaterialStatus(material, nextStatus, message) {
     setSavingId(material.id);
     setError('');
 
     try {
-      await updateMaterial(material.id, { status: next });
+      await updateMaterial(material.id, { status: nextStatus });
       await refreshAndSync();
-      notify(next === TODO_STATUS.SEDANG ? 'Materi mulai dikerjakan.' : 'Materi ditunda.');
+      notify(message);
+      return true;
     } catch (err) {
       reportError(err.message || 'Gagal memperbarui status materi.');
+      return false;
+    } finally {
+      setSavingId(null);
+    }
+  }
+
+  async function handleToggleStart(material) {
+    if (readOnly || savingId) return;
+
+    const current = getMaterialStatus(material);
+
+    if (current === TODO_STATUS.SEDANG) {
+      await changeMaterialStatus(material, TODO_STATUS.DITUNDA, 'Materi ditunda.');
+      return;
+    }
+
+    if (current === TODO_STATUS.DITUNDA && material.startedAt) {
+      await changeMaterialStatus(material, TODO_STATUS.SEDANG, 'Materi dilanjutkan.');
+      return;
+    }
+
+    const startError = getMaterialActualStartValidationError(
+      getMaterialSchedule(material, taskEntry)
+    );
+
+    if (startError) {
+      setStartAlert(startError);
+      return;
+    }
+
+    setStartingMaterial({
+      material,
+      startedAt: new Date().toISOString(),
+    });
+  }
+
+  async function handleStartConfirm(actualStartedAt) {
+    const target = startingMaterial;
+    if (!target || savingId) return { ok: false };
+
+    const startError = getMaterialActualStartValidationError(
+      getMaterialSchedule(target.material, taskEntry)
+    );
+
+    if (startError) {
+      setStartingMaterial(null);
+      setStartAlert(startError);
+      return { ok: false, error: startError };
+    }
+
+    setSavingId(target.material.id);
+    setError('');
+
+    try {
+      await updateMaterial(target.material.id, {
+        status: TODO_STATUS.SEDANG,
+        startedAt: actualStartedAt,
+      });
+      setStartingMaterial(null);
+      await refreshAndSync();
+      notify('Materi mulai dikerjakan.');
+      return { ok: true };
+    } catch (err) {
+      const message = err.message || 'Gagal memulai materi.';
+      reportError(message);
+      return { ok: false, error: message };
     } finally {
       setSavingId(null);
     }
@@ -1262,6 +1332,9 @@ export default function TaskMaterials({ todo, readOnly = false }) {
                                       Lewat jadwal
                                     </span>
                                   )}
+                                  {material.startedAt && (
+                                    <span>Mulai {formatCompletionDateTime(material.startedAt)}</span>
+                                  )}
                                   {done && material.completedAt && (
                                     <span>Selesai {formatCompletionDateTime(material.completedAt)}</span>
                                   )}
@@ -1522,6 +1595,22 @@ export default function TaskMaterials({ todo, readOnly = false }) {
         </div>
       )}
 
+      {startingMaterial && (
+        <ActualStartDialog
+          open
+          kind="material"
+          title="Mulai mengerjakan materi ini?"
+          description={`Pastikan kamu yakin mulai mengerjakan "${
+            startingMaterial.material.judul || 'materi tanpa judul'
+          }" sekarang. Waktu mulai aktual akan dicatat dan tidak dapat diubah.`}
+          schedule={getMaterialSchedule(startingMaterial.material, taskEntry)}
+          startedAt={startingMaterial.startedAt}
+          confirmLabel="Mulai mengerjakan"
+          onConfirm={handleStartConfirm}
+          onCancel={() => setStartingMaterial(null)}
+        />
+      )}
+
       {completingMaterial && (
         <CompletionDialog
           open
@@ -1548,6 +1637,13 @@ export default function TaskMaterials({ todo, readOnly = false }) {
         onClose={() => setScheduleAlert('')}
       />
 
+      <AlertDialog
+        open={Boolean(startAlert)}
+        title="Belum waktunya mulai"
+        description={startAlert}
+        onClose={() => setStartAlert('')}
+      />
+
       <ConfirmDialog
         open={Boolean(conflict)}
         title="Perpanjang tenggat tugas?"
@@ -1566,7 +1662,7 @@ export default function TaskMaterials({ todo, readOnly = false }) {
         title="Buka kembali materi ini?"
         description={
           reopenTarget
-            ? `Materi "${reopenTarget.judul || 'tanpa judul'}" akan ditandai belum selesai dan waktu selesainya dihapus.`
+            ? `Materi "${reopenTarget.judul || 'tanpa judul'}" akan ditandai belum selesai, waktu mulai dan waktu selesainya dihapus.`
             : ''
         }
         confirmLabel="Buka kembali"

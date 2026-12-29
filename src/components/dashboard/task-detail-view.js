@@ -8,6 +8,7 @@ import {
   formatTimeLabel,
   getTodoCompletedAt,
   getTodoSchedule,
+  getTodoStartedAt,
   isTodoOverdue,
 } from '@/lib/calendar';
 import { STATUS_META, TODO_STATUS, getTodoStatus } from '@/lib/todo-status';
@@ -89,7 +90,7 @@ function StatusBadge({ status }) {
 
 export default function TaskDetailView({ todoId, from = 'tugas' }) {
   const tabsId = useId();
-  const { todos, loading, schedule, completions } = useDashboard();
+  const { todos, loading, schedule, completions, starts } = useDashboard();
   const { getTodoCounts } = useTaskLibrary();
   const [tab, setTab] = useState('materi');
   const origin = from === 'ringkasan' ? ORIGINS.ringkasan : ORIGINS.tugas;
@@ -155,6 +156,8 @@ export default function TaskDetailView({ todoId, from = 'tugas' }) {
   const overdue = !locked && isTodoOverdue(todo, schedule);
   const completedAt = getTodoCompletedAt(todo, completions);
   const counts = getTodoCounts(todo.id);
+  const startedAt =
+    counts.materials > 0 ? counts.startedAt : getTodoStartedAt(todo, starts);
   const tabs = [
     {
       id: 'materi',
@@ -245,6 +248,13 @@ export default function TaskDetailView({ todoId, from = 'tugas' }) {
             {locked
               ? 'Tugas selesai tanpa jadwal.'
               : 'Belum dijadwalkan. Atur tanggal dan jam lewat tombol Edit pada tugas ini.'}
+          </p>
+        )}
+
+        {startedAt && (
+          <p className="mt-4 rounded-xl border border-lilac-200 bg-lilac-50/70 px-3.5 py-2.5 text-xs leading-relaxed text-lilac-700">
+            <span className="font-semibold">Mulai aktual:</span>{' '}
+            {formatCompletionDateTime(startedAt) || '—'}
           </p>
         )}
 

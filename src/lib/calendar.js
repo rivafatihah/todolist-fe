@@ -233,6 +233,14 @@ export function getTodoCompletedAt(todo, completions) {
   return '';
 }
 
+export function getTodoStartedAt(todo, starts) {
+  if (!todo) return '';
+  const local = starts?.[String(todo.id)];
+  if (typeof local === 'string' && local) return local;
+  if (typeof todo.started_at === 'string' && todo.started_at) return todo.started_at;
+  return '';
+}
+
 export function getTodoCompletedDateKey(todo, completions) {
   const completedAt = getTodoCompletedAt(todo, completions);
   if (!completedAt) return '';

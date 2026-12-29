@@ -14,11 +14,13 @@ import {
   getTodoEndKey,
   getTodoSchedule,
   getTodoStartKey,
+  getTodoStartedAt,
   isTodoOverdue,
   normalizeScheduleEntry,
 } from '@/lib/calendar';
 import { findTaskScheduleConflict } from '@/lib/schedule-guard';
 import { STATUS_META, TODO_STATUS, getTodoStatus } from '@/lib/todo-status';
+import ActualStartDialog from './actual-start-dialog';
 import CompletionDialog from './completion-dialog';
 import ConfirmDialog from './confirm-dialog';
 import { useDashboard } from './dashboard-provider';
@@ -197,6 +199,7 @@ export default function TaskItem({
     pendingIds,
     schedule,
     completions,
+    starts,
     completeTodo,
     setTodoStatus,
     updateTodo,
@@ -206,6 +209,7 @@ export default function TaskItem({
   const { getTodoCounts } = useTaskLibrary();
   const [editing, setEditing] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [startingAt, setStartingAt] = useState(null);
   const [completing, setCompleting] = useState(false);
   const [editJudul, setEditJudul] = useState('');
   const [editDeskripsi, setEditDeskripsi] = useState('');
@@ -232,6 +236,9 @@ export default function TaskItem({
     detailFrom === 'ringkasan' ? '?dari=ringkasan' : ''
   }`;
   const hasMaterials = libraryCounts.materials > 0;
+  const startedAt = hasMaterials
+    ? libraryCounts.startedAt
+    : getTodoStartedAt(todo, starts);
   const pendingMaterials = libraryCounts.materialsPending;
   const completionBlocked = !done && pendingMaterials > 0;
   const completedAt = getTodoCompletedAt(todo, completions);
@@ -367,7 +374,31 @@ export default function TaskItem({
 
   function handlePrimaryStatus() {
     if (isPending || hasMaterials) return;
-    setTodoStatus(todo, inProgress ? TODO_STATUS.DITUNDA : TODO_STATUS.SEDANG);
+
+    if (inProgress) {
+      setTodoStatus(todo, TODO_STATUS.DITUNDA);
+      return;
+    }
+
+    if (deferred && startedAt) {
+      setTodoStatus(todo, TODO_STATUS.SEDANG);
+      return;
+    }
+
+    setStartingAt(new Date().toISOString());
+  }
+
+  async function handleStartConfirm(actualStartedAt) {
+    if (isPending) return false;
+
+    const ok = await setTodoStatus(todo, TODO_STATUS.SEDANG, {
+      startedAt: actualStartedAt,
+    });
+
+    if (!ok) return false;
+
+    setStartingAt(null);
+    return true;
   }
 
   async function handleCompleteConfirm({ completedAt: nextCompletedAt, schedule: nextSchedule, scheduleChanged }) {
@@ -721,6 +752,12 @@ export default function TaskItem({
               </span>
               <span aria-hidden="true" className="text-ink-faint">·</span>
               <StatusMark status={status} />
+              {startedAt && (
+                <>
+                  <span aria-hidden="true" className="text-ink-faint">·</span>
+                  <span>Mulai {formatCompletionDateTime(startedAt)}</span>
+                </>
+              )}
               <span aria-hidden="true" className="text-ink-faint">·</span>
               <Link
                 href={detailHref}
@@ -813,6 +850,13 @@ export default function TaskItem({
                     </div>
                   )}
 
+                  {startedAt && (
+                    <p className="rounded-xl border border-lilac-200 bg-lilac-50/70 px-3 py-2 text-xs leading-relaxed text-lilac-700">
+                      <span className="font-semibold">Mulai aktual:</span>{' '}
+                      {formatCompletionDateTime(startedAt) || '—'}
+                    </p>
+                  )}
+
                   {done && (
                     <p className="rounded-xl border border-mint-200 bg-mint-50 px-3 py-2 text-xs leading-relaxed text-mint-700">
                       <span className="font-semibold">Selesai pada:</span>{' '}
@@ -900,6 +944,20 @@ export default function TaskItem({
             )}
           </div>
         </>
+      )}
+
+      {startingAt && (
+        <ActualStartDialog
+          open
+          kind="task"
+          title="Mulai mengerjakan tugas ini?"
+          description={`Pastikan kamu yakin mulai mengerjakan "${todo.judul}" sekarang. Waktu mulai aktual akan dicatat dan tidak dapat diubah.`}
+          schedule={entry}
+          startedAt={startingAt}
+          confirmLabel="Mulai mengerjakan"
+          onConfirm={handleStartConfirm}
+          onCancel={() => setStartingAt(null)}
+        />
       )}
 
       {completing && (

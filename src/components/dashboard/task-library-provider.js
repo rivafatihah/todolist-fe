@@ -19,6 +19,7 @@ const emptyCount = Object.freeze({
   materials: 0,
   materialsDone: 0,
   materialsPending: 0,
+  startedAt: '',
 });
 
 export default function TaskLibraryProvider({ children }) {

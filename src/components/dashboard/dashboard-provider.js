@@ -9,10 +9,12 @@ import {
   persistProfileName,
   persistSchedule,
   persistTodoCompletions,
+  persistTodoStarts,
   readDeferredStatuses,
   readProfileName,
   readSchedule,
   readTodoCompletions,
+  readTodoStarts,
 } from '@/lib/local-store';
 import {
   isTodoOnDate,
@@ -54,6 +56,7 @@ const emptyStats = {
 
 const loadingActions = {
   completions: {},
+  starts: {},
   createTodo: async () => null,
   updateTodo: async () => false,
   toggleTodo: async () => {},
@@ -143,6 +146,7 @@ function AuthenticatedDashboardProvider({ session, children }) {
   const [todos, setTodos] = useState([]);
   const [schedule, setSchedule] = useState(() => readSchedule(user));
   const [completions, setCompletions] = useState(() => readTodoCompletions(user));
+  const [starts, setStarts] = useState(() => readTodoStarts(user));
   const [profileName, setProfileName] = useState(() => readProfileName(user));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -359,6 +363,43 @@ function AuthenticatedDashboardProvider({ session, children }) {
     });
   }
 
+  function setStartEntry(id, startedAt) {
+    const key = String(id);
+
+    setStarts((prev) => {
+      const next = { ...prev };
+
+      if (startedAt) {
+        next[key] = startedAt;
+      } else {
+        delete next[key];
+      }
+
+      persistTodoStarts(user, next);
+      return next;
+    });
+  }
+
+  function removeStartEntries(ids) {
+    setStarts((prev) => {
+      const next = { ...prev };
+      let changed = false;
+
+      for (const id of ids) {
+        const key = String(id);
+        if (key in next) {
+          delete next[key];
+          changed = true;
+        }
+      }
+
+      if (!changed) return prev;
+
+      persistTodoStarts(user, next);
+      return next;
+    });
+  }
+
   function setDeferredOverride(id, value) {
     const key = String(id);
     const next = { ...deferredRef.current };
@@ -477,6 +518,10 @@ function AuthenticatedDashboardProvider({ session, children }) {
           endDate: resolvedEndDate || resolvedStartDate,
           endTime: resolvedEndTime || '',
         });
+      }
+
+      if (created?.id && resolvedStatus === TODO_STATUS.SEDANG) {
+        setStartEntry(created.id, new Date().toISOString());
       }
 
       notify(
@@ -660,6 +705,12 @@ function AuthenticatedDashboardProvider({ session, children }) {
         setCompletionEntry(todo.id, null);
       }
 
+      if (nextStatus === TODO_STATUS.SEDANG && options.startedAt) {
+        setStartEntry(todo.id, options.startedAt);
+      } else if (nextStatus === TODO_STATUS.BELUM) {
+        setStartEntry(todo.id, null);
+      }
+
       return true;
     } catch (err) {
       if (!handleAuthError(err)) {
@@ -719,7 +770,10 @@ function AuthenticatedDashboardProvider({ session, children }) {
     const currentStatus = getTodoStatus(currentTodo);
 
     if (currentStatus === TODO_STATUS.SELESAI) return false;
-    if (currentStatus === nextStatus) return true;
+    if (currentStatus === nextStatus) {
+      if (nextStatus === TODO_STATUS.BELUM) setStartEntry(todo.id, null);
+      return true;
+    }
 
     if (nextStatus === TODO_STATUS.DITUNDA) {
       setDeferredOverride(todo.id, true);
@@ -751,6 +805,8 @@ function AuthenticatedDashboardProvider({ session, children }) {
             : item
         )
       );
+
+      if (nextStatus === TODO_STATUS.BELUM) setStartEntry(todo.id, null);
 
       return true;
     } catch (err) {
@@ -844,6 +900,7 @@ function AuthenticatedDashboardProvider({ session, children }) {
     if (deletedIds.length) {
       clearDeferredOverrides(deletedIds);
       removeCompletionEntries(deletedIds);
+      removeStartEntries(deletedIds);
 
       setSchedule((prev) => {
         const next = { ...prev };
@@ -981,6 +1038,7 @@ function AuthenticatedDashboardProvider({ session, children }) {
     todos,
     schedule,
     completions,
+    starts,
     profileName,
     displayName: effectiveName,
     firstName,
