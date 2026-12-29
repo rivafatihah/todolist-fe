@@ -181,6 +181,97 @@ function AuthenticatedDashboardProvider({ session, children }) {
     [token]
   );
 
+  const refreshTodos = useCallback(async () => {
+    const data = await fetchTodos();
+    const activeOverrides = deferredRef.current;
+    const nextOverrides = {};
+
+    const merged = data.map((todo) => {
+      const id = String(todo.id);
+      const serverStatus = getTodoStatus(todo);
+
+      if (serverStatus === TODO_STATUS.SELESAI) {
+        return todo;
+      }
+
+      if (activeOverrides[id]) {
+        nextOverrides[id] = true;
+        return applyDeferredStatus(todo, activeOverrides);
+      }
+
+      return todo;
+    });
+
+    deferredRef.current = nextOverrides;
+    persistDeferredStatuses(user, nextOverrides);
+    setTodos(merged);
+    return merged;
+  }, [fetchTodos, user]);
+
+  async function addMateri(todoId, payload) {
+    try {
+      const created = await createMateri(todoId, payload);
+      await refreshTodos();
+      notify('Materi ditambahkan.');
+      return created;
+    } catch (err) {
+      if (!handleAuthError(err)) {
+        const message = err.message || 'Gagal menambah materi.';
+        setError(message);
+        notify(message, 'error');
+      }
+      return null;
+    }
+  }
+
+  async function startMateri(todoId, materiId, actualStartAt = null) {
+    try {
+      const updated = await mulaiMateri(todoId, materiId, actualStartAt);
+      await refreshTodos();
+      notify('Materi dimulai.');
+      return updated;
+    } catch (err) {
+      if (!handleAuthError(err)) {
+        const message = err.message || 'Gagal memulai materi.';
+        setError(message);
+        notify(message, 'error');
+      }
+      return null;
+    }
+  }
+
+  async function finishMateri(todoId, materiId, actualEndAt = null) {
+    try {
+      const updated = await selesaiMateri(todoId, materiId, actualEndAt);
+      await refreshTodos();
+      notify('Materi selesai.');
+      return updated;
+    } catch (err) {
+      if (!handleAuthError(err)) {
+        const message = err.message || 'Gagal menyelesaikan materi.';
+        setError(message);
+        notify(message, 'error');
+      }
+      return null;
+    }
+  }
+
+  async function removeMateri(todoId, materiId) {
+    try {
+      await deleteMateri(todoId, materiId);
+      await refreshTodos();
+      notify('Materi dihapus.');
+      return true;
+    } catch (err) {
+      if (!handleAuthError(err)) {
+        const message = err.message || 'Gagal menghapus materi.';
+        setError(message);
+        notify(message, 'error');
+      }
+      return false;
+    }
+  }
+
   useEffect(() => {
     const controller = new AbortController();
 

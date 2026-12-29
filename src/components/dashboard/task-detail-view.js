@@ -88,6 +88,17 @@ function StatusBadge({ status }) {
   );
 }
 
+function getEarliestMaterialStart(materiList) {
+  if (!Array.isArray(materiList) || materiList.length === 0) return null;
+
+  const times = materiList
+    .map((item) => item?.actual_start_at ?? item?.startedAt ?? null)
+    .filter(Boolean)
+    .sort();
+
+  return times[0] || null;
+}
+
 export default function TaskDetailView({ todoId, from = 'tugas' }) {
   const tabsId = useId();
   const { todos, loading, schedule, completions, starts } = useDashboard();
@@ -154,15 +165,23 @@ export default function TaskDetailView({ todoId, from = 'tugas' }) {
   const locked = status === TODO_STATUS.SELESAI;
   const entry = getTodoSchedule(todo, schedule);
   const overdue = !locked && isTodoOverdue(todo, schedule);
-  const completedAt = getTodoCompletedAt(todo, completions);
+  const completedAt = todo.actual_end_at ?? getTodoCompletedAt(todo, completions);
   const counts = getTodoCounts(todo.id);
+  const hasServerMateri = Array.isArray(todo.materi);
+  const materialCount = hasServerMateri ? todo.materi.length : counts.materials;
+  const materialStart = hasServerMateri
+    ? getEarliestMaterialStart(todo.materi)
+    : counts.startedAt;
   const startedAt =
-    counts.materials > 0 ? counts.startedAt : getTodoStartedAt(todo, starts);
+    materialCount > 0
+      ? materialStart || todo.actual_start_at || getTodoStartedAt(todo, starts)
+      : todo.actual_start_at || getTodoStartedAt(todo, starts);
+
   const tabs = [
     {
       id: 'materi',
       label: 'Materi',
-      count: counts.materials,
+      count: materialCount,
       icon: <NoteIcon />,
     },
     {

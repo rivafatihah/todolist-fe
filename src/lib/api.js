@@ -29,6 +29,25 @@ function normalizeTime(value) {
   return str.length >= 5 ? str.slice(0, 8) : str;
 }
 
+export function normalizeDateTime(value) {
+  if (!value) return null;
+  const str = String(value).trim();
+  if (!str) return null;
+
+  const match = str.match(
+    /^(\d{4}-\d{2}-\d{2})[T\s](\d{2}:\d{2})(?::(\d{2}))?/
+  );
+  if (match) {
+    return `${match[1]} ${match[2]}:${match[3] || '00'}`;
+  }
+
+  const parsed = new Date(str);
+  if (Number.isNaN(parsed.getTime())) return str;
+
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())} ${pad(parsed.getHours())}:${pad(parsed.getMinutes())}:${pad(parsed.getSeconds())}`;
+}
+
 export async function apiRequest(
   endpoint,
   { method = 'GET', body, token, signal, timeout = DEFAULT_TIMEOUT_MS } = {}
@@ -124,8 +143,25 @@ export async function createTodo({
   tanggal_selesai = null,
   jam_mulai = null,
   jam_selesai = null,
+  plan_start_at = null,
+  plan_end_at = null,
+  actual_start_at = null,
+  actual_end_at = null,
+  materi = [],
   foto = null,
 }) {
+  const normalizedMateri = Array.isArray(materi)
+    ? materi.map((item, idx) => ({
+        judul_materi: String(item.judul_materi || '').trim(),
+        urutan: item.urutan ?? idx + 1,
+        status: item.status || 'belum_dikerjakan',
+        plan_start_at: normalizeDateTime(item.plan_start_at),
+        plan_end_at: normalizeDateTime(item.plan_end_at),
+        actual_start_at: normalizeDateTime(item.actual_start_at),
+        actual_end_at: normalizeDateTime(item.actual_end_at),
+      }))
+    : [];
+
   const normalizedPayload = {
     judul,
     deskripsi: deskripsi ? String(deskripsi).trim() : null,
@@ -135,6 +171,11 @@ export async function createTodo({
     tanggal_selesai: normalizeDate(tanggal_selesai),
     jam_mulai: normalizeTime(jam_mulai),
     jam_selesai: normalizeTime(jam_selesai),
+    plan_start_at: normalizeDateTime(plan_start_at),
+    plan_end_at: normalizeDateTime(plan_end_at),
+    actual_start_at: normalizeDateTime(actual_start_at),
+    actual_end_at: normalizeDateTime(actual_end_at),
+    ...(normalizedMateri.length > 0 ? { materi: normalizedMateri } : {}),
   };
 
   let requestBody = normalizedPayload;
@@ -143,7 +184,7 @@ export async function createTodo({
     const formData = new FormData();
     Object.entries(normalizedPayload).forEach(([key, val]) => {
       if (val !== null && val !== undefined) {
-        formData.append(key, String(val));
+        formData.append(key, typeof val === 'object' ? JSON.stringify(val) : String(val));
       }
     });
     formData.append('foto', foto);
@@ -160,21 +201,15 @@ export async function createTodo({
 export async function updateTodo(id, payload) {
   const body = { ...payload };
 
-  if (body.tanggal !== undefined) {
-    body.tanggal = normalizeDate(body.tanggal);
-  }
-  if (body.tanggal_mulai !== undefined) {
-    body.tanggal_mulai = normalizeDate(body.tanggal_mulai);
-  }
-  if (body.tanggal_selesai !== undefined) {
-    body.tanggal_selesai = normalizeDate(body.tanggal_selesai);
-  }
-  if (body.jam_mulai !== undefined) {
-    body.jam_mulai = normalizeTime(body.jam_mulai);
-  }
-  if (body.jam_selesai !== undefined) {
-    body.jam_selesai = normalizeTime(body.jam_selesai);
-  }
+  if (body.tanggal !== undefined) body.tanggal = normalizeDate(body.tanggal);
+  if (body.tanggal_mulai !== undefined) body.tanggal_mulai = normalizeDate(body.tanggal_mulai);
+  if (body.tanggal_selesai !== undefined) body.tanggal_selesai = normalizeDate(body.tanggal_selesai);
+  if (body.jam_mulai !== undefined) body.jam_mulai = normalizeTime(body.jam_mulai);
+  if (body.jam_selesai !== undefined) body.jam_selesai = normalizeTime(body.jam_selesai);
+  if (body.plan_start_at !== undefined) body.plan_start_at = normalizeDateTime(body.plan_start_at);
+  if (body.plan_end_at !== undefined) body.plan_end_at = normalizeDateTime(body.plan_end_at);
+  if (body.actual_start_at !== undefined) body.actual_start_at = normalizeDateTime(body.actual_start_at);
+  if (body.actual_end_at !== undefined) body.actual_end_at = normalizeDateTime(body.actual_end_at);
 
   const res = await apiRequest(`/api/todos/${id}`, {
     method: 'PUT',
@@ -185,4 +220,44 @@ export async function updateTodo(id, payload) {
 
 export async function deleteTodo(id) {
   return apiRequest(`/api/todos/${id}`, { method: 'DELETE' });
+}
+
+export async function createMateri(todoId, payload) {
+  const body = {
+    judul_materi: String(payload.judul_materi || '').trim(),
+    urutan: payload.urutan ?? 1,
+    status: payload.status || 'belum_dikerjakan',
+    plan_start_at: normalizeDateTime(payload.plan_start_at),
+    plan_end_at: normalizeDateTime(payload.plan_end_at),
+    actual_start_at: normalizeDateTime(payload.actual_start_at),
+    actual_end_at: normalizeDateTime(payload.actual_end_at),
+  };
+
+  const res = await apiRequest(`/api/todos/${todoId}/materi`, {
+    method: 'POST',
+    body,
+  });
+  return res?.data ?? res;
+}
+
+export async function mulaiMateri(todoId, materiId, actualStartAt = null) {
+  const res = await apiRequest(`/api/todos/${todoId}/materi/${materiId}/mulai`, {
+    method: 'PATCH',
+    body: actualStartAt ? { actual_start_at: normalizeDateTime(actualStartAt) } : {},
+  });
+  return res?.data ?? res;
+}
+
+export async function selesaiMateri(todoId, materiId, actualEndAt = null) {
+  const res = await apiRequest(`/api/todos/${todoId}/materi/${materiId}/selesai`, {
+    method: 'PATCH',
+    body: actualEndAt ? { actual_end_at: normalizeDateTime(actualEndAt) } : {},
+  });
+  return res?.data ?? res;
+}
+
+export async function deleteMateri(todoId, materiId) {
+  return apiRequest(`/api/todos/${todoId}/materi/${materiId}`, {
+    method: 'DELETE',
+  });
 }

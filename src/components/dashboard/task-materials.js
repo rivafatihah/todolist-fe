@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { normalizeDateTime } from '@/lib/api';
 import {
   formatCompletionDateTime,
   formatScheduleRange,
@@ -13,7 +14,6 @@ import {
   normalizeScheduleEntry,
 } from '@/lib/calendar';
 import {
-  getAggregateTaskStatus,
   getMaterialActualStartValidationError,
   getMaterialScheduleConflict,
   getMaterialStartValidationError,
@@ -21,12 +21,9 @@ import {
 import {
   MATERIAL_IMAGE_ACCEPT,
   MATERIAL_LIMITS,
-  addMaterial,
   formatFileSize,
   getMaterialImageBlob,
   listMaterials,
-  removeMaterial,
-  updateMaterial,
   validateMaterialImage,
   validateMaterialInput,
 } from '@/lib/task-library';
@@ -118,6 +115,54 @@ function buildMaterialSchedule(values) {
   });
 }
 
+function toPlanDateTimeRange(materialSchedule, taskEntry) {
+  const source = materialSchedule || taskEntry;
+  if (!source?.startDate) {
+    return { plan_start_at: null, plan_end_at: null };
+  }
+
+  const startTime = source.startTime || '00:00:00';
+  const endDate = source.endDate || source.startDate;
+  const endTime = source.endTime || '23:59:59';
+
+  return {
+    plan_start_at: normalizeDateTime(`${source.startDate} ${startTime}`),
+    plan_end_at: normalizeDateTime(`${endDate} ${endTime}`),
+  };
+}
+
+function normalizeServerMaterial(item, index = 0) {
+  const judul = item.judul_materi ?? item.judul ?? '';
+  const startedAt = item.actual_start_at ?? item.startedAt ?? null;
+  const completedAt = item.actual_end_at ?? item.completedAt ?? null;
+  const planStart = item.plan_start_at ?? null;
+  const planEnd = item.plan_end_at ?? null;
+
+  let schedule = item.schedule || null;
+  if (!schedule && planStart) {
+    const [startDate, startTimeRaw] = String(planStart).split(' ');
+    const [endDateRaw, endTimeRaw] = String(planEnd || planStart).split(' ');
+    schedule = normalizeScheduleEntry({
+      startDate,
+      startTime: (startTimeRaw || '').slice(0, 5),
+      endDate: endDateRaw || startDate,
+      endTime: (endTimeRaw || '').slice(0, 5),
+    });
+  }
+
+  return {
+    ...item,
+    id: item.id,
+    urutan: item.urutan ?? index + 1,
+    judul,
+    isi: item.isi ?? '',
+    schedule,
+    startedAt,
+    completedAt,
+    images: Array.isArray(item.images) ? item.images : [],
+  };
+}
+
 function getMaterialScheduleError(values) {
   if (values.followTask) return '';
 
@@ -182,14 +227,6 @@ function CalendarIcon() {
     <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" aria-hidden="true">
       <rect x="2.5" y="3.5" width="11" height="10" rx="2" stroke="currentColor" strokeWidth="1.2" />
       <path d="M5 2.5v2M11 2.5v2M2.5 6.5h11" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function PlusIcon() {
-  return (
-    <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" aria-hidden="true">
-      <path d="M8 3.5v9M3.5 8h9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
   );
 }
@@ -360,8 +397,18 @@ function ImageThumbnails({ images, imageUrls, onPreview, disabled = false }) {
 }
 
 export default function TaskMaterials({ todo, readOnly = false }) {
-  const { user, notify, schedule, updateTodo, syncTaskStatus } = useDashboard();
+  const {
+    notify,
+    schedule,
+    updateTodo,
+    refreshTodos,
+    addMateri,
+    startMateri,
+    finishMateri,
+    removeMateri,
+  } = useDashboard();
   const { refreshTodoCount } = useTaskLibrary();
+
   const [materials, setMaterials] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -395,6 +442,7 @@ export default function TaskMaterials({ todo, readOnly = false }) {
   const [conflict, setConflict] = useState(null);
   const [scheduleAlert, setScheduleAlert] = useState('');
   const [startAlert, setStartAlert] = useState('');
+
   const imageUrlsRef = useRef({});
   const mountedRef = useRef(true);
   const addDraftRef = useRef([]);
@@ -430,12 +478,22 @@ export default function TaskMaterials({ todo, readOnly = false }) {
     []
   );
 
+  const loadMaterialsForTodo = useCallback(async (currentTodo) => {
+    if (Array.isArray(currentTodo?.materi)) {
+      const normalized = currentTodo.materi.map((item, idx) =>
+        normalizeServerMaterial(item, idx)
+      );
+      return normalized;
+    }
+    return listMaterials(currentTodo.id);
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
 
     (async () => {
       try {
-        const rows = await listMaterials(todo.id);
+        const rows = await loadMaterialsForTodo(todo);
         const urls = await buildMaterialImageUrls(rows);
 
         if (cancelled) {
@@ -460,12 +518,14 @@ export default function TaskMaterials({ todo, readOnly = false }) {
     return () => {
       cancelled = true;
     };
-  }, [todo.id, revokeAllUrls]);
+  }, [todo, loadMaterialsForTodo, revokeAllUrls]);
 
   useEffect(() => () => revokeAllUrls(), [revokeAllUrls]);
 
-  async function reloadMaterials() {
-    const rows = await listMaterials(todo.id);
+  async function reloadMaterials(latestTodos) {
+    const targetTodo =
+      latestTodos?.find((item) => item.id === todo.id) || todo;
+    const rows = await loadMaterialsForTodo(targetTodo);
     const urls = await buildMaterialImageUrls(rows);
 
     if (!mountedRef.current) {
@@ -477,17 +537,14 @@ export default function TaskMaterials({ todo, readOnly = false }) {
     imageUrlsRef.current = urls;
     setImageUrls(urls);
     setMaterials(rows);
-
     setPreviewImageId((current) => (current && !urls[current] ? null : current));
     return rows;
   }
 
-  async function refreshAndSync() {
-    const rows = await reloadMaterials();
+  async function refreshAfterMutation() {
+    const latestTodos = await refreshTodos();
     refreshTodoCount(todo.id);
-    const nextStatus = getAggregateTaskStatus(rows) || TODO_STATUS.BELUM;
-    await syncTaskStatus(todo, nextStatus);
-    return rows;
+    return reloadMaterials(latestTodos);
   }
 
   async function extendTaskTo(nextSchedule) {
@@ -628,16 +685,17 @@ export default function TaskMaterials({ todo, readOnly = false }) {
     setError('');
 
     try {
-      await addMaterial(todo.id, user, {
-        judul,
-        isi,
-        schedule: materialSchedule,
-        images: newImages.map((image) => image.file),
+      const planRange = toPlanDateTimeRange(materialSchedule, taskEntry);
+      const created = await addMateri(todo.id, {
+        judul_materi: judul.trim() || 'Materi tanpa judul',
+        urutan: materials.length + 1,
+        ...planRange,
       });
+      if (!created) return;
+
       releaseDraftImages(newImages);
       resetAddForm();
-      await refreshAndSync();
-      notify('Materi ditambahkan.');
+      await refreshAfterMutation();
     } catch (err) {
       reportError(err.message || 'Gagal menambah materi.');
     } finally {
@@ -656,13 +714,7 @@ export default function TaskMaterials({ todo, readOnly = false }) {
       return;
     }
 
-    const values = {
-      followTask,
-      startDate,
-      startTime,
-      endDate,
-      endTime,
-    };
+    const values = { followTask, startDate, startTime, endDate, endTime };
     const scheduleError = getMaterialScheduleError(values);
     if (scheduleError) {
       reportError(scheduleError);
@@ -725,16 +777,20 @@ export default function TaskMaterials({ todo, readOnly = false }) {
     setError('');
 
     try {
-      await updateMaterial(materialId, {
-        judul: values.judul,
-        isi: values.isi,
-        schedule: values.schedule,
-        newImages: values.newImages.map((image) => image.file),
-        removeImageIds: values.removeImageIds,
+      const planRange = toPlanDateTimeRange(values.schedule, taskEntry);
+      const ok = await updateTodo(todo.id, {
+        materi_update: {
+          id: materialId,
+          judul_materi: values.judul.trim() || 'Materi tanpa judul',
+          ...planRange,
+        },
+        silent: true,
       });
+      if (!ok) return;
+
       releaseDraftImages(values.newImages);
       resetEditForm();
-      await refreshAndSync();
+      await refreshAfterMutation();
       notify('Materi diperbarui.');
     } catch (err) {
       reportError(err.message || 'Gagal menyimpan materi.');
@@ -808,16 +864,22 @@ export default function TaskMaterials({ todo, readOnly = false }) {
     await persistEdit(material.id, payload);
   }
 
-  async function persistComplete(materialId, { completedAt, schedule: nextSchedule, label }) {
+  async function persistComplete(materialId, { completedAt, label }) {
     setSavingId(materialId);
     setError('');
 
     try {
-      const patch = { status: TODO_STATUS.SELESAI, completedAt };
-      if (nextSchedule !== undefined) patch.schedule = nextSchedule;
-      await updateMaterial(materialId, patch);
+      const updated = await finishMateri(
+        todo.id,
+        materialId,
+        normalizeDateTime(completedAt)
+      );
+      if (!updated) {
+        return { ok: false, error: 'Gagal menyelesaikan materi.' };
+      }
+
       setCompletingMaterial(null);
-      const rows = await refreshAndSync();
+      const rows = await refreshAfterMutation();
       const remaining = rows.filter(
         (material) => getMaterialStatus(material) !== TODO_STATUS.SELESAI
       ).length;
@@ -868,7 +930,6 @@ export default function TaskMaterials({ todo, readOnly = false }) {
 
     return persistComplete(material.id, {
       completedAt: payload.completedAt,
-      schedule: payload.scheduleChanged ? payload.schedule : undefined,
       label: material.judul,
     });
   }
@@ -882,31 +943,14 @@ export default function TaskMaterials({ todo, readOnly = false }) {
     setError('');
 
     try {
-      await updateMaterial(material.id, {
-        status: TODO_STATUS.BELUM,
-        startedAt: null,
+      await updateTodo(todo.id, {
+        materi_reopen_id: material.id,
+        silent: true,
       });
-      await refreshAndSync();
+      await refreshAfterMutation();
       notify('Materi dibuka kembali.');
     } catch (err) {
       reportError(err.message || 'Gagal membuka kembali materi.');
-    } finally {
-      setSavingId(null);
-    }
-  }
-
-  async function changeMaterialStatus(material, nextStatus, message) {
-    setSavingId(material.id);
-    setError('');
-
-    try {
-      await updateMaterial(material.id, { status: nextStatus });
-      await refreshAndSync();
-      notify(message);
-      return true;
-    } catch (err) {
-      reportError(err.message || 'Gagal memperbarui status materi.');
-      return false;
     } finally {
       setSavingId(null);
     }
@@ -916,14 +960,9 @@ export default function TaskMaterials({ todo, readOnly = false }) {
     if (readOnly || savingId) return;
 
     const current = getMaterialStatus(material);
-
-    if (current === TODO_STATUS.SEDANG) {
-      await changeMaterialStatus(material, TODO_STATUS.DITUNDA, 'Materi ditunda.');
-      return;
-    }
-
-    if (current === TODO_STATUS.DITUNDA && material.startedAt) {
-      await changeMaterialStatus(material, TODO_STATUS.SEDANG, 'Materi dilanjutkan.');
+    if (current === TODO_STATUS.SEDANG || (current === TODO_STATUS.DITUNDA && material.startedAt)) {
+      notify('Perubahan jeda/lanjut materi mengikuti sinkronisasi backend.', 'success');
+      await refreshAfterMutation();
       return;
     }
 
@@ -960,13 +999,17 @@ export default function TaskMaterials({ todo, readOnly = false }) {
     setError('');
 
     try {
-      await updateMaterial(target.material.id, {
-        status: TODO_STATUS.SEDANG,
-        startedAt: actualStartedAt,
-      });
+      const updated = await startMateri(
+        todo.id,
+        target.material.id,
+        normalizeDateTime(actualStartedAt)
+      );
+      if (!updated) {
+        return { ok: false, error: 'Gagal memulai materi.' };
+      }
+
       setStartingMaterial(null);
-      await refreshAndSync();
-      notify('Materi mulai dikerjakan.');
+      await refreshAfterMutation();
       return { ok: true };
     } catch (err) {
       const message = err.message || 'Gagal memulai materi.';
@@ -984,10 +1027,11 @@ export default function TaskMaterials({ todo, readOnly = false }) {
     setError('');
 
     try {
-      await removeMaterial(material.id);
-      await refreshAndSync();
+      const ok = await removeMateri(todo.id, material.id);
+      if (!ok) return;
+
+      await refreshAfterMutation();
       setConfirmId(null);
-      notify('Materi dihapus.');
     } catch (err) {
       reportError(err.message || 'Gagal menghapus materi.');
     } finally {
@@ -1020,7 +1064,6 @@ export default function TaskMaterials({ todo, readOnly = false }) {
       if (!saved) return;
       await persistComplete(current.materialId, {
         completedAt: current.completedAt,
-        schedule: current.schedule,
         label: current.label,
       });
     }
@@ -1045,13 +1088,7 @@ export default function TaskMaterials({ todo, readOnly = false }) {
     : null;
   const previewUrl = previewImageId ? imageUrls[previewImageId] : null;
 
-  const addScheduleValues = {
-    followTask,
-    startDate,
-    startTime,
-    endDate,
-    endTime,
-  };
+  const addScheduleValues = { followTask, startDate, startTime, endDate, endTime };
   const addScheduleError = getMaterialScheduleError(addScheduleValues);
 
   return (
@@ -1247,7 +1284,7 @@ export default function TaskMaterials({ todo, readOnly = false }) {
                                           ? `Batalkan hapus gambar "${image.name || 'materi'}"`
                                           : `Hapus gambar "${image.name || 'materi'}"`
                                       }
-                                      className={`absolute inset-x-1 bottom-1 rounded bg-ink/80 px-1 py-0.5 text-[10px] font-semibold text-cream transition hover:bg-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-50`}
+                                      className="absolute inset-x-1 bottom-1 rounded bg-ink/80 px-1 py-0.5 text-[10px] font-semibold text-cream transition hover:bg-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac-400 disabled:cursor-not-allowed disabled:opacity-50"
                                     >
                                       {removed ? 'Batal' : 'Hapus'}
                                     </button>

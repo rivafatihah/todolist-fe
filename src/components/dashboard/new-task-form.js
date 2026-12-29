@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
+import { createMateri, normalizeDateTime } from '@/lib/api';
 import {
   formatScheduleRange,
   getScheduleValidationMessage,
@@ -11,7 +12,6 @@ import {
 } from '@/lib/calendar';
 import {
   addAttachment,
-  addMaterial,
   validateMaterialInput,
 } from '@/lib/task-library';
 import { getMaterialStartValidationError } from '@/lib/schedule-guard';
@@ -35,6 +35,21 @@ const STATUS_OPTIONS = STATUS_LIST.map((value) => ({
   value,
   label: STATUS_META[value].label,
 }));
+
+function toPlanRange(entry) {
+  if (!entry?.startDate) {
+    return { plan_start_at: null, plan_end_at: null };
+  }
+
+  const startTime = entry.startTime || '00:00:00';
+  const endDate = entry.endDate || entry.startDate;
+  const endTime = entry.endTime || '23:59:59';
+
+  return {
+    plan_start_at: normalizeDateTime(`${entry.startDate} ${startTime}`),
+    plan_end_at: normalizeDateTime(`${endDate} ${endTime}`),
+  };
+}
 
 function collectDraftMaterials(materials) {
   const items = [];
@@ -283,7 +298,7 @@ export default function NewTaskForm({
   onCreated,
   cancelHref = '/dashboard/tugas',
 }) {
-  const { user, createTodo, notify } = useDashboard();
+  const { user, createTodo, refreshTodos, notify } = useDashboard();
   const { refreshTodoCount } = useTaskLibrary();
   const idPrefix = useId();
   const titleId = `${idPrefix}-title`;
@@ -336,6 +351,7 @@ export default function NewTaskForm({
     const cleanStartTime = headerEntry?.startTime || null;
     const cleanEndTime = headerEntry?.endTime || null;
     const cleanDescription = deskripsi.trim() || null;
+    const headerPlan = toPlanRange(headerEntry);
 
     const photoAttachment = attachments.find((item) =>
       item?.file?.type?.startsWith('image/')
@@ -352,6 +368,8 @@ export default function NewTaskForm({
       tanggal_selesai: cleanEndDate,
       jam_mulai: cleanStartTime,
       jam_selesai: cleanEndTime,
+      plan_start_at: headerPlan.plan_start_at,
+      plan_end_at: headerPlan.plan_end_at,
       is_done: status === TODO_STATUS.SELESAI,
       startDate: cleanStartDate || '',
       startTime: cleanStartTime || '',
@@ -367,9 +385,19 @@ export default function NewTaskForm({
 
     const failures = [];
 
-    for (const material of items) {
+    for (const [index, material] of items.entries()) {
       try {
-        await addMaterial(created.id, user, material);
+        const materialPlan = material.schedule
+          ? toPlanRange(material.schedule)
+          : headerPlan;
+
+        await createMateri(created.id, {
+          judul_materi: material.judul || `Materi ${index + 1}`,
+          urutan: index + 1,
+          status: TODO_STATUS.BELUM,
+          plan_start_at: materialPlan.plan_start_at,
+          plan_end_at: materialPlan.plan_end_at,
+        });
       } catch (error) {
         failures.push(error.message || 'Gagal menyimpan materi.');
       }
@@ -385,6 +413,9 @@ export default function NewTaskForm({
       }
     }
 
+    if (items.length > 0) {
+      await refreshTodos();
+    }
     if (items.length > 0 || attachments.length > 0) {
       refreshTodoCount(created.id);
     }
@@ -417,17 +448,10 @@ export default function NewTaskForm({
       );
     } else {
       setFormError('');
-    }
-
-    if (failures.length === 0) {
       const extras = [];
 
-      if (items.length > 0) {
-        extras.push(`${items.length} materi`);
-      }
-      if (attachments.length > 0) {
-        extras.push(`${attachments.length} lampiran`);
-      }
+      if (items.length > 0) extras.push(`${items.length} materi`);
+      if (attachments.length > 0) extras.push(`${attachments.length} lampiran`);
 
       if (extras.length > 0) {
         notify(`Tugas beserta ${extras.join(' dan ')} ditambahkan.`, 'success', {
